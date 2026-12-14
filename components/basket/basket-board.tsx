@@ -4,11 +4,9 @@ import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Info } from "lucide-react";
 import { createAsset, deleteAsset, updateAsset } from "@/app/(dashboard)/basket/actions";
-import { AssetDetailDialog, type HoldingChart } from "@/components/basket/asset-detail-dialog";
+import { AssetDetailDialog } from "@/components/basket/asset-detail-dialog";
 import { AssetFields } from "@/components/basket/asset-fields";
 import { FundamentalsLoader } from "@/components/basket/fundamentals-loader";
-import { AssetChart } from "@/components/dashboard/asset-chart";
-import { ChartContainer } from "@/components/dashboard/chart-container";
 import { KpiTile } from "@/components/dashboard/kpi-tile";
 import { HoldingGrowthDialog } from "@/components/holding-growth-dialog";
 import { emptyAssetValues, type AssetFormValues } from "@/lib/finance/basket-fields";
@@ -42,7 +40,6 @@ function tileTone(tone: ValueTone): Tone {
 export function BasketBoard({
   marks,
   rows,
-  charts,
   slices,
   totalValue,
   totalAbsolute,
@@ -51,7 +48,6 @@ export function BasketBoard({
 }: {
   marks: PresentedMark[];
   rows: PresentedRow[];
-  charts: Record<string, HoldingChart>;
   slices: OverviewSliceView[];
   totalValue: string;
   totalAbsolute: string;
@@ -157,7 +153,6 @@ export function BasketBoard({
 
       <AssetDetailDialog
         row={detail}
-        chart={detail ? charts[detail.id] ?? null : null}
         onClose={() => setDetail(null)}
         onEdit={(row) => {
           setDetail(null);

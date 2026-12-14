@@ -12,6 +12,13 @@ import {
 const PUBLIC_PATHS = new Set(["/login", "/login/mfa", "/api/health", "/sw.js", "/manifest.webmanifest", "/offline.html"]);
 
 export async function updateSession(request: NextRequest) {
+  if (process.env.RAHYAR_PERF === "1") {
+    request.headers.set("x-rahyar-perf-id", crypto.randomUUID());
+    request.headers.set(
+      "x-rahyar-perf-route",
+      request.nextUrl.pathname.replace(/(\/api\/holdings\/)[^/]+/, "$1[id]"),
+    );
+  }
   let supabaseResponse = NextResponse.next({ request });
 
   if (!hasSupabaseEnv()) {

@@ -2,17 +2,16 @@ import type { Metadata } from "next";
 import { BasketBoard } from "@/components/basket/basket-board";
 import { LedgerPanel } from "@/components/basket/ledger-panel";
 import { RebuildHistoryButton } from "@/components/basket/rebuild-history-button";
-import type { HoldingChart } from "@/components/basket/asset-detail-dialog";
 import { Notice, Panel, SchemaNotice, errorMessage } from "@/components/chrome";
 import { presentBasket, presentClassWeights, presentMarks } from "@/lib/finance/basket-view";
-import { holdingChart } from "@/lib/finance/book-history";
-import { formatDay, toNumber } from "@/lib/finance/format";
-import { todayKey } from "@/lib/finance/holding-growth";
+import { deferBookClose } from "@/lib/finance/defer-writes";
+import { toNumber } from "@/lib/finance/format";
 import { loadBasket, loadLedger, loadLivePrices } from "@/lib/finance/queries";
-import { syncBookClose } from "@/lib/finance/snapshots";
 import { decorateSlices } from "@/lib/overview/view";
-import { userIdFromClaims } from "@/lib/supabase/env";
+import { captureUserAccess } from "@/lib/supabase/background";
+import { requireSession } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
+import { perfNow, perfSince, perfSpan } from "@/lib/perf/temporary";
 
 export const metadata: Metadata = { title: "سبد دارایی" };
 
@@ -23,33 +22,30 @@ export default async function BasketPage({
 }) {
   const params = await searchParams;
   const supabase = await createClient();
-  const [basket, livePrices, ledger] = await Promise.all([
-    loadBasket(supabase),
-    loadLivePrices(supabase),
-    loadLedger(supabase),
-  ]);
+  const prepStarted = perfNow();
+  const sessionPromise = requireSession();
+  const accessPromise = captureUserAccess(supabase);
+  const basketPromise = perfSpan("basket.loadBasket", () => loadBasket(supabase));
+  const ledgerPromise = perfSpan("basket.loadLedger", () => loadLedger(supabase));
+
+  const [session, access, basket, ledger] = await perfSpan("basket.parallel_data", () => Promise.all([
+    sessionPromise,
+    accessPromise,
+    basketPromise,
+    ledgerPromise,
+  ]));
 
   if (!basket.ok) return <SchemaNotice missing={basket.missingSchema} />;
 
-  const view = presentBasket(basket.data);
-  const marks = presentMarks(livePrices);
-  const claims = basket.data.rows.length > 0 ? await supabase.auth.getClaims() : null;
-  const userId = userIdFromClaims(claims?.data?.claims);
-  const book = userId ? await syncBookClose(supabase, userId, basket.data) : null;
-  const today = todayKey();
-  const charts: Record<string, HoldingChart> = {};
-  for (const row of basket.data.rows) {
-    const history = (book?.holdings ?? []).filter((item) => item.assetId === row.id);
-    const chart = holdingChart(history, today, {
-      price: row.displayCurrentPrice ?? row.currentPrice,
-      value: row.currentValue ?? 0,
-    });
-    charts[row.id] = {
-      basis: chart.basis,
-      points: chart.points.map((point) => ({ label: formatDay(point.at), value: point.value })),
-      note: book?.missingSchema ? book.caption : undefined,
-    };
+  const view = await perfSpan("calc.presentBasket", () => presentBasket(basket.data));
+  const markPrices = basket.pricesReady
+    ? basket.prices
+    : await perfSpan("basket.loadLivePrices", () => loadLivePrices(supabase));
+  const marks = await perfSpan("calc.presentMarks", () => presentMarks(markPrices));
+  if (basket.data.rows.length > 0 && access) {
+    deferBookClose(access, session.userId, basket.data);
   }
+  await perfSince("basket.page_component_until_return", prepStarted);
 
   return (
     <div>
@@ -58,7 +54,6 @@ export default async function BasketPage({
         key={view.rows.map((row) => `${row.id}:${row.values.quantity}:${row.values.avg_buy_price}`).join("|")}
         marks={marks}
         rows={view.rows}
-        charts={charts}
         slices={decorateSlices(presentClassWeights(basket.data))}
         totalValue={view.totalValue}
         totalAbsolute={view.totalAbsolute}

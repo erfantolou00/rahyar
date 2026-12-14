@@ -1,10 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { cache } from "react";
 import { effectiveAllocationClass } from "@/lib/finance/allocation-class";
 import { toNumber } from "@/lib/finance/format";
 import { instrumentForAsset, latestQuote, liveSymbols } from "@/lib/finance/prices/match";
 import { amountInRial, quoteInUnit, type PriceUnit } from "@/lib/finance/prices/unit";
 import { buildBasket, buildPortfolio, latestPrices } from "@/lib/finance/portfolio";
 import type {
+  Alert,
   Allocation,
   Asset,
   Json,
@@ -15,6 +17,7 @@ import type {
   StockFundamentals,
 } from "@/lib/finance/types";
 import type { Database } from "@/lib/supabase/database.types";
+import { perfSpan } from "@/lib/perf/temporary";
 
 export type FinanceClient = SupabaseClient<Database>;
 
@@ -33,14 +36,22 @@ export function missingSchema(error: { code?: string; message?: string } | null)
 
 export async function readRows<T>(
   query: PromiseLike<{ data: T[] | null; error: { code?: string; message?: string } | null }>,
+  operation?: string,
 ): Promise<LoadResult<T[]>> {
-  const { data, error } = await query;
+  const result = operation
+    ? await perfSpan(operation, () => query, (value) => ({ rowCount: value.data?.length, status: value.error ? "error" : "ok" }))
+    : await query;
+  const { data, error } = result;
   if (error) {
     console.error(error);
     return { ok: false, missingSchema: missingSchema(error) };
   }
   return { ok: true, data: data ?? [] };
 }
+
+export const readActiveAlerts = cache(async function readActiveAlerts(supabase: FinanceClient) {
+  return readRows<Alert>(supabase.from("alerts").select("*").eq("is_active", true), "db.alerts.active");
+});
 
 export type Book = {
   assets: Asset[];
@@ -49,16 +60,27 @@ export type Book = {
   snapshot: PortfolioSnapshot;
 };
 
+export function latestPriceViewPlan(viewed: LoadResult<Price[]>): "use" | "fallback" | "fail" {
+  if (viewed.ok) return "use";
+  if (viewed.missingSchema) return "fallback";
+  return "fail";
+}
+
+async function readLatestPriceView(supabase: FinanceClient, userId?: string): Promise<LoadResult<Price[]>> {
+  let view = supabase.from("latest_prices").select("*");
+  if (userId) view = view.eq("user_id", userId);
+  return readRows<Price>(view, "db.latest_prices");
+}
+
 export async function loadLatestPrices(
   supabase: FinanceClient,
   assets: Pick<Asset, "type" | "symbol">[],
   userId?: string,
 ): Promise<LoadResult<Price[]>> {
-  let view = supabase.from("latest_prices").select("*");
-  if (userId) view = view.eq("user_id", userId);
-  const latest = await readRows<Price>(view);
-  if (latest.ok || !latest.missingSchema) return latest;
-  return loadLatestPricesBySymbol(supabase, assets, userId);
+  const latest = await readLatestPriceView(supabase, userId);
+  if (latestPriceViewPlan(latest) !== "fallback") return latest;
+  return perfSpan("db.latest_prices_fallback", () => loadLatestPricesBySymbol(supabase, assets, userId),
+    (result) => ({ fallback: true, rowCount: result.ok ? result.data.length : 0 }));
 }
 
 async function loadLatestPricesBySymbol(
@@ -82,14 +104,16 @@ async function loadLatestPricesBySymbol(
           .eq("asset_type", key.type)
           .eq("symbol", key.symbol);
         if (userId) query = query.eq("user_id", userId);
-        return query.order("timestamp", { ascending: false }).limit(1).maybeSingle();
+        return perfSpan("db.prices.fallback.asset", () => query.order("timestamp", { ascending: false }).limit(1).maybeSingle(),
+          (result) => ({ rowCount: result.data ? 1 : 0, status: result.error ? "error" : "ok", fallback: true }));
       }),
     ),
     Promise.all(
       liveSymbols.map((symbol) => {
         let query = supabase.from("prices").select("*").eq("symbol", symbol);
         if (userId) query = query.eq("user_id", userId);
-        return query.order("timestamp", { ascending: false }).limit(1).maybeSingle();
+        return perfSpan("db.prices.fallback.live", () => query.order("timestamp", { ascending: false }).limit(1).maybeSingle(),
+          (result) => ({ rowCount: result.data ? 1 : 0, status: result.error ? "error" : "ok", fallback: true }));
       }),
     ),
   ]);
@@ -115,24 +139,29 @@ export async function loadBook(supabase: FinanceClient, userId?: string): Promis
     allocationsQuery = allocationsQuery.eq("user_id", userId);
   }
 
-  const [assets, allocations] = await Promise.all([
-    readRows<Asset>(assetsQuery),
-    readRows<Allocation>(allocationsQuery),
+  const [assets, allocations, viewed] = await Promise.all([
+    readRows<Asset>(assetsQuery, "db.assets"),
+    readRows<Allocation>(allocationsQuery, "db.allocations"),
+    readLatestPriceView(supabase, userId),
   ]);
   const failed = [assets, allocations].find((result) => !result.ok);
   if (failed && !failed.ok) return failed;
   if (!assets.ok || !allocations.ok) return { ok: false, missingSchema: false };
 
-  const prices = await loadLatestPrices(supabase, assets.data, userId);
+  const prices = latestPriceViewPlan(viewed) === "fallback"
+    ? await perfSpan("db.latest_prices_fallback", () => loadLatestPricesBySymbol(supabase, assets.data, userId),
+        () => ({ fallback: true }))
+    : viewed;
   if (!prices.ok) return prices;
 
+  const snapshot = await perfSpan("calc.buildPortfolio", () => buildPortfolio(assets.data, prices.data, allocations.data));
   return {
     ok: true,
     data: {
       assets: assets.data,
       allocations: allocations.data,
       prices: prices.data,
-      snapshot: buildPortfolio(assets.data, prices.data, allocations.data),
+      snapshot,
     },
   };
 }
@@ -145,56 +174,70 @@ export async function loadPortfolio(
   return { ok: true, data: book.data.snapshot };
 }
 
-export async function loadBasket(
-  supabase: FinanceClient,
-  userId?: string,
-): Promise<LoadResult<ReturnType<typeof buildBasket>>> {
-  let assetsQuery = supabase.from("assets").select("*").order("symbol", { ascending: true });
-  if (userId) assetsQuery = assetsQuery.eq("user_id", userId);
-  const assets = await readRows<Asset>(assetsQuery);
-  if (!assets.ok) return assets;
-  const prices = await loadLatestPrices(supabase, assets.data, userId);
-  const priceRows = prices.ok ? prices.data : [];
+export type BasketLoad =
+  | { ok: true; data: ReturnType<typeof buildBasket>; prices: Price[]; pricesReady: boolean }
+  | { ok: false; missingSchema: boolean };
+
+export function basketFromAssets(assets: Asset[], priceRows: Price[]): ReturnType<typeof buildBasket> {
   const quotes = latestPrices(priceRows);
   const usd = latestQuote(priceRows, "USD");
   const usdRial = usd ? toNumber(usd.price) : null;
 
+  return buildBasket(
+    assets.map((asset) => {
+      const instrument = instrumentForAsset(asset.type, asset.symbol);
+      const unit: PriceUnit = asset.price_unit === "usd" ? "usd" : "rial";
+      const direct = quotes.get(`${asset.type}:${asset.symbol.trim().toUpperCase()}`) ?? null;
+      const live = direct == null && instrument ? latestQuote(priceRows, instrument) : null;
+      const manual = asset.manual_value == null ? null : toNumber(asset.manual_value);
+      const directDisplay = direct ? listedInUnit(toNumber(direct.price), unit, usdRial) : null;
+      const liveDisplay =
+        directDisplay ??
+        (live && instrument ? quoteInUnit(instrument, toNumber(live.price), unit, usdRial) : null);
+      const exchange = asset.type === "stock" || asset.type === "fund";
+      const useLive = exchange ? liveDisplay != null : manual == null && liveDisplay != null;
+      const displayCurrent = useLive ? liveDisplay : manual ?? liveDisplay;
+      const displayBuy = asset.avg_buy_price == null ? null : toNumber(asset.avg_buy_price);
+      return {
+        id: asset.id,
+        name: asset.symbol,
+        type: asset.type,
+        quantity: toNumber(asset.quantity),
+        priceUnit: unit,
+        displayAvgBuyPrice: displayBuy,
+        displayCurrentPrice: displayCurrent,
+        manualPrice: manual,
+        avgBuyPrice: amountInRial(displayBuy, unit, usdRial),
+        currentPrice: amountInRial(displayCurrent, unit, usdRial),
+        quotedAt: useLive ? direct?.timestamp ?? live?.timestamp ?? null : null,
+        priceOrigin: useLive ? "live" : manual != null ? "manual" : "none",
+        allocationClass: effectiveAllocationClass(asset),
+        allocationClassSource: asset.allocation_class_source === "manual" ? "manual" : "auto",
+        acquiredOn: asset.acquired_on,
+      };
+    }),
+  );
+}
+
+export async function loadBasket(supabase: FinanceClient, userId?: string): Promise<BasketLoad> {
+  let assetsQuery = supabase.from("assets").select("*").order("symbol", { ascending: true });
+  if (userId) assetsQuery = assetsQuery.eq("user_id", userId);
+  const [assets, viewed] = await Promise.all([
+    readRows<Asset>(assetsQuery, "db.assets"),
+    readLatestPriceView(supabase, userId),
+  ]);
+  if (!assets.ok) return assets;
+  const prices = latestPriceViewPlan(viewed) === "fallback"
+    ? await perfSpan("db.latest_prices_fallback", () => loadLatestPricesBySymbol(supabase, assets.data, userId),
+        () => ({ fallback: true }))
+    : viewed;
+  const priceRows = prices.ok ? prices.data : [];
+
   return {
     ok: true,
-    data: buildBasket(
-      assets.data.map((asset) => {
-        const instrument = instrumentForAsset(asset.type, asset.symbol);
-        const unit: PriceUnit = asset.price_unit === "usd" ? "usd" : "rial";
-        const direct = quotes.get(`${asset.type}:${asset.symbol.trim().toUpperCase()}`) ?? null;
-        const live = direct == null && instrument ? latestQuote(priceRows, instrument) : null;
-        const manual = asset.manual_value == null ? null : toNumber(asset.manual_value);
-        const directDisplay = direct ? listedInUnit(toNumber(direct.price), unit, usdRial) : null;
-        const liveDisplay =
-          directDisplay ??
-          (live && instrument ? quoteInUnit(instrument, toNumber(live.price), unit, usdRial) : null);
-        const exchange = asset.type === "stock" || asset.type === "fund";
-        const useLive = exchange ? liveDisplay != null : manual == null && liveDisplay != null;
-        const displayCurrent = useLive ? liveDisplay : manual ?? liveDisplay;
-        const displayBuy = asset.avg_buy_price == null ? null : toNumber(asset.avg_buy_price);
-        return {
-          id: asset.id,
-          name: asset.symbol,
-          type: asset.type,
-          quantity: toNumber(asset.quantity),
-          priceUnit: unit,
-          displayAvgBuyPrice: displayBuy,
-          displayCurrentPrice: displayCurrent,
-          manualPrice: manual,
-          avgBuyPrice: amountInRial(displayBuy, unit, usdRial),
-          currentPrice: amountInRial(displayCurrent, unit, usdRial),
-          quotedAt: useLive ? direct?.timestamp ?? live?.timestamp ?? null : null,
-          priceOrigin: useLive ? "live" : manual != null ? "manual" : "none",
-          allocationClass: effectiveAllocationClass(asset),
-          allocationClassSource: asset.allocation_class_source === "manual" ? "manual" : "auto",
-          acquiredOn: asset.acquired_on,
-        };
-      }),
-    ),
+    data: await perfSpan("calc.basketFromAssets", () => basketFromAssets(assets.data, priceRows)),
+    prices: priceRows,
+    pricesReady: prices.ok,
   };
 }
 
@@ -210,12 +253,14 @@ export async function loadLedger(supabase: FinanceClient): Promise<{
   accounts: LedgerAccount[];
   positions: Pick<LedgerPosition, "account_id" | "asset_id" | "quantity">[];
 }> {
-  const accounts = await supabase.from("accounts").select("*").order("name", { ascending: true });
+  const accounts = await perfSpan("db.accounts", () => supabase.from("accounts").select("*").order("name", { ascending: true }),
+    (value) => ({ rowCount: value.data?.length, status: value.error ? "error" : "ok" }));
   if (accounts.error) {
     if (!missingSchema(accounts.error)) console.error(accounts.error);
     return { ready: false, accounts: [], positions: [] };
   }
-  const positions = await supabase.from("positions").select("account_id,asset_id,quantity").gt("quantity", 0);
+  const positions = await perfSpan("db.positions", () => supabase.from("positions").select("account_id,asset_id,quantity").gt("quantity", 0),
+    (value) => ({ rowCount: value.data?.length, status: value.error ? "error" : "ok" }));
   if (positions.error) {
     console.error(positions.error);
     return { ready: true, accounts: accounts.data ?? [], positions: [] };
@@ -273,7 +318,7 @@ export async function loadStockHistory(
 }
 
 export async function loadLivePrices(supabase: FinanceClient): Promise<Price[]> {
-  const results = await Promise.all(
+  const results = await perfSpan("db.live_prices_fallback", () => Promise.all(
     liveSymbols.map((symbol) =>
       supabase
         .from("prices")
@@ -283,7 +328,7 @@ export async function loadLivePrices(supabase: FinanceClient): Promise<Price[]> 
         .limit(1)
         .maybeSingle(),
     ),
-  );
+  ), (values) => ({ rowCount: values.filter((result) => result.data).length, fallback: true }));
   return results.flatMap((result) => (result.error || !result.data ? [] : [result.data]));
 }
 

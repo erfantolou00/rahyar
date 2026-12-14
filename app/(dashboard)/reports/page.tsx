@@ -11,6 +11,7 @@ import { parseFisContent } from "@/lib/finance/publish-fis";
 import type { Report } from "@/lib/finance/types";
 import { formatWeekChange, parseWeeklyContent } from "@/lib/finance/weekly";
 import { createClient } from "@/lib/supabase/server";
+import { perfNow, perfSince, perfSpan } from "@/lib/perf/temporary";
 
 export const metadata: Metadata = { title: "گزارش‌ها" };
 
@@ -21,26 +22,34 @@ export default async function ReportsPage({
 }) {
   const params = await searchParams;
   const supabase = await createClient();
-  const [reports, basket, fundamentals] = await Promise.all([
-    readRows<Report>(supabase.from("reports").select("*").order("created_at", { ascending: false })),
-    loadBasket(supabase),
-    loadStockFundamentals(supabase),
-  ]);
-  const stocks = basket.ok
+  const prepStarted = perfNow();
+  const [reports, basket, fundamentals] = await perfSpan("reports.parallel_data", () => Promise.all([
+    readRows<Report>(supabase.from("reports").select("*").order("created_at", { ascending: false }), "db.reports"),
+    perfSpan("reports.loadBasket", () => loadBasket(supabase)),
+    perfSpan("db.stock_fundamentals", () => loadStockFundamentals(supabase),
+      (result) => ({ rowCount: result.ok ? result.data.length : 0, status: result.ok ? "ok" : "error" })),
+  ]));
+  const stocks = await perfSpan("calc.reports.stockList", () => basket.ok
     ? basket.data.rows
         .filter((row) => row.type === "stock")
         .map((row) => ({
           symbol: row.name,
           price: row.currentPrice,
         }))
-    : [];
+    : []);
   const sheets: Record<string, ManualSheet> = {};
-  if (fundamentals.ok) {
-    for (const row of fundamentals.data) {
-      const sheet = parseStoredSheet(row.manual_sheet);
-      if (sheet) sheets[row.symbol] = sheet;
+  await perfSpan("calc.reports.manualSheetParsing", () => {
+    if (fundamentals.ok) {
+      for (const row of fundamentals.data) {
+        const sheet = parseStoredSheet(row.manual_sheet);
+        if (sheet) sheets[row.symbol] = sheet;
+      }
     }
-  }
+  });
+  const parsedReports = await perfSpan("calc.reports.contentParsing", () => reports.ok
+    ? reports.data.map((report) => ({ report, weekly: parseWeeklyContent(report.content), fis: parseFisContent(report.content) }))
+    : []);
+  await perfSince("reports.page_component_until_return", prepStarted);
 
   return (
     <div>
@@ -73,9 +82,7 @@ export default async function ReportsPage({
             </Panel>
           ) : (
             <ul className="grid gap-3">
-              {reports.data.map((report) => {
-                const weekly = parseWeeklyContent(report.content);
-                const fis = parseFisContent(report.content);
+            {parsedReports.map(({ report, weekly, fis }) => {
                 return (
                   <li key={report.id}>
                     <Link

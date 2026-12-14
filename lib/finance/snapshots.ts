@@ -4,6 +4,7 @@ import { shiftDays, todayKey } from "@/lib/finance/holding-growth";
 import type { BasketSummary } from "@/lib/finance/portfolio";
 import { missingSchema, type FinanceClient } from "@/lib/finance/queries";
 import type { HoldingSnapshotRow, PortfolioSnapshotRow } from "@/lib/finance/types";
+import { perfSpan } from "@/lib/perf/temporary";
 
 export type StoredBook = {
   totals: BookPoint[];
@@ -28,19 +29,26 @@ export function legsFromBasket(summary: BasketSummary): CloseLeg[] {
   }));
 }
 
+export async function storeBookClose(
+  supabase: FinanceClient,
+  userId: string,
+  summary: BasketSummary,
+  now = Date.now(),
+): Promise<{ ok: true } | { ok: false; missingSchema: boolean }> {
+  return writeClose(supabase, userId, todayKey(now), summary.totalValue, legsFromBasket(summary));
+}
+
 export async function syncBookClose(
   supabase: FinanceClient,
   userId: string,
   summary: BasketSummary,
   now = Date.now(),
 ): Promise<StoredBook> {
-  const day = todayKey(now);
-  const legs = legsFromBasket(summary);
-  const saved = await writeClose(supabase, userId, day, summary.totalValue, legs);
+  const saved = await storeBookClose(supabase, userId, summary, now);
   if (!saved.ok) {
     return { ...emptyBook, missingSchema: saved.missingSchema, caption: historyCaption(0, saved.missingSchema) };
   }
-  return readBook(supabase, userId, day);
+  return readBook(supabase, userId, todayKey(now));
 }
 
 async function writeClose(
@@ -94,6 +102,44 @@ async function writeClose(
     if (removed.error) return { ok: false, missingSchema: missingSchema(removed.error) };
   }
   return { ok: true };
+}
+
+export function bookFromTotalRows(
+  rows: { day: string; total_value: number | string }[] | null,
+  error: { code?: string; message?: string } | null,
+): StoredBook {
+  if (error) {
+    const missing = missingSchema(error);
+    return { ...emptyBook, missingSchema: missing, caption: historyCaption(0, missing) };
+  }
+  const points = (rows ?? []).map((row) => ({
+    day: row.day,
+    value: toNumber(row.total_value),
+  }));
+  return {
+    totals: points,
+    holdings: [],
+    missingSchema: false,
+    caption: historyCaption(points.length, false),
+  };
+}
+
+/** Totals for the overview series. Holding nights stay on the asset chart request. */
+export async function readPortfolioTotals(
+  supabase: FinanceClient,
+  userId: string,
+  today = todayKey(),
+): Promise<StoredBook> {
+  const from = shiftDays(today, 400);
+  const totals = await perfSpan("db.portfolio_snapshots.totals", () => supabase
+    .from("portfolio_snapshots")
+    .select("day,total_value")
+    .eq("user_id", userId)
+    .gte("day", from)
+    .order("day", { ascending: true }),
+    (value) => ({ rowCount: value.data?.length, status: value.error ? "error" : "ok" }));
+  if (totals.error) console.error(totals.error);
+  return bookFromTotalRows(totals.data, totals.error);
 }
 
 export async function readBook(supabase: FinanceClient, userId: string, today = todayKey()): Promise<StoredBook> {

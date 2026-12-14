@@ -2,25 +2,26 @@ import { AppBadge } from "@/components/app-badge";
 import { BackgroundPriceSync } from "@/components/background-price-sync";
 import { DashboardFrame } from "@/components/dashboard-nav";
 import { RememberPrices } from "@/components/remember-prices";
-import { readRows } from "@/lib/finance/queries";
-import type { Alert } from "@/lib/finance/types";
+import { readActiveAlerts, readRows } from "@/lib/finance/queries";
 import { latestOfflinePrices, type OfflinePriceSource } from "@/lib/pwa/offline-prices";
 import { requireSession } from "@/lib/supabase/auth";
+import { perfSpan } from "@/lib/perf/temporary";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await requireSession();
-  const [alerts, prices] = await Promise.all([
-    readRows<Pick<Alert, "kind">>(session.supabase.from("alerts").select("kind").eq("is_active", true)),
+  const [alerts, prices] = await perfSpan("layout.parallel_queries", () => Promise.all([
+    readActiveAlerts(session.supabase),
     readRows<OfflinePriceSource>(
       session.supabase
         .from("prices")
         .select("asset_type, symbol, price, timestamp")
         .order("timestamp", { ascending: false })
         .limit(100),
+      "db.prices.latest100",
     ),
-  ]);
+  ]), undefined, "dashboard-layout");
   const activeCount = alerts.ok
     ? alerts.data.filter((alert) => alert.kind !== "allocation_deviation").length
     : null;
