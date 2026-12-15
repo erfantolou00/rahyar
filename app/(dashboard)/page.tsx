@@ -1,17 +1,17 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AllocationDeviationPanel } from "@/components/allocation-deviation-panel";
 import { PageHeader, SchemaNotice } from "@/components/chrome";
-import { MacroPanel } from "@/components/macro-panel";
 import { OverviewDashboard } from "@/components/overview/overview-dashboard";
+import { OverviewMacroSection } from "@/components/overview/overview-macro-section";
 import { RefreshPricesButton } from "@/components/refresh-prices-button";
 import { deviationsForSnapshot } from "@/lib/finance/allocation-alerts";
 import { historyCaption, performanceSeries, sincePriorClose } from "@/lib/finance/book-history";
 import { deferAllocationDeviationAlerts, deferBookClose } from "@/lib/finance/defer-writes";
 import { todayKey } from "@/lib/finance/holding-growth";
-import { presentMacro } from "@/lib/finance/macro/present";
 import { basketFromAssets, loadBook, readActiveAlerts, readRows } from "@/lib/finance/queries";
 import { readPortfolioTotals } from "@/lib/finance/snapshots";
-import type { Allocation, MacroIndicatorRow, Transaction } from "@/lib/finance/types";
+import type { Allocation, Transaction } from "@/lib/finance/types";
 import { liveOverviewSource } from "@/lib/overview/live";
 import { sampleOverviewSource } from "@/lib/overview/sample";
 import { buildOverviewView } from "@/lib/overview/view";
@@ -39,21 +39,16 @@ export default async function OverviewPage({
     "db.transactions.recent",
   );
   const alertsPromise = readActiveAlerts(supabase);
-  const macroPromise = readRows<Pick<MacroIndicatorRow, "indicator" | "value" | "date" | "source">>(
-    supabase.from("macro_indicators").select("indicator,value,date,source").order("date", { ascending: false }),
-    "db.macro_indicators",
-  );
   const historyPromise = preview
     ? Promise.resolve(null)
     : sessionPromise.then((session) => readPortfolioTotals(supabase, session.userId));
 
-  const [session, access, book, transactions, alerts, macroRows, history] = await perfSpan("overview.parallel_data", () => Promise.all([
+  const [session, access, book, transactions, alerts, history] = await perfSpan("overview.parallel_data", () => Promise.all([
     sessionPromise,
     accessPromise,
     bookPromise,
     transactionsPromise,
     alertsPromise,
-    macroPromise,
     historyPromise,
   ]));
 
@@ -79,7 +74,6 @@ export default async function OverviewPage({
     deferBookClose(access, userId, basket);
   }
   const saveState = canSync && alertsSchemaMissing ? "missing" : "saved";
-  const macro = macroRows.ok ? presentMacro(macroRows.data) : null;
   const snapshot = book.ok ? book.data.snapshot : null;
   const emptyBook =
     snapshot != null &&
@@ -133,12 +127,23 @@ export default async function OverviewPage({
         />
       </div>
       <div className="mt-4">
-        <MacroPanel
-          cards={macro?.cards ?? []}
-          empty={macro?.empty ?? false}
-          schemaIssue={macroRows.ok ? null : macroRows.missingSchema}
-        />
+        <Suspense fallback={<MacroSectionFallback />}>
+          <OverviewMacroSection />
+        </Suspense>
       </div>
     </div>
+  );
+}
+
+function MacroSectionFallback() {
+  return (
+    <section
+      aria-busy="true"
+      aria-label="در حال دریافت داده‌های کلان"
+      className="surface-card overflow-hidden"
+    >
+      <h2 className="mb-4 text-base font-semibold">ماکرو</h2>
+      <p className="text-sm leading-7 text-muted-foreground">در حال دریافت داده‌های کلان…</p>
+    </section>
   );
 }
