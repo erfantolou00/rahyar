@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { ArrowLeft, ArrowUpLeft } from "lucide-react";
 import { AssetChart } from "@/components/dashboard/asset-chart";
 import { Card } from "@/components/dashboard/card";
-import { ChartContainer, InteractiveLineChart } from "@/components/dashboard/chart-container";
+import { InteractiveLineChart } from "@/components/dashboard/chart-container";
 import { KpiTile } from "@/components/dashboard/kpi-tile";
 import { AlertRow } from "@/components/dashboard/alert-row";
 import { SideBadge } from "@/components/dashboard/side-badge";
@@ -15,119 +16,148 @@ function SampleBanner({ reason }: { reason: NonNullable<OverviewView["sampleReas
       : "هنوز دارایی یا تراکنشی ثبت نشده. کارت‌ها با اعداد نمونه پر شده‌اند تا چیدمان نهایی دیده شود.";
 
   return (
-    <p className="rounded-2xl border border-warn/30 bg-warn/10 px-4 py-3 text-sm leading-7">
-      {copy}{" "}
-      <Link href="/basket" className="underline underline-offset-4">
+    <div className="flex flex-col gap-3 rounded-2xl border border-warn/30 bg-warn/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <p className="text-sm leading-6">{copy}</p>
+      <Link href="/basket" className="shrink-0 text-sm font-semibold text-foreground underline decoration-warn/60 underline-offset-4">
         رفتن به سبد
       </Link>
-      {reason === "empty" ? null : (
-        <>
-          {" · "}
-          <Link href="/" className="underline underline-offset-4">
-            بازگشت به دفتر
-          </Link>
-        </>
-      )}
-    </p>
+    </div>
   );
 }
 
 export function OverviewDashboard({ view }: { view: OverviewView }) {
+  const total = view.kpis[0];
+  const today = view.kpis[1];
+  const returnKpi = view.kpis[2];
+
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-5">
       {view.sample && view.sampleReason ? <SampleBanner reason={view.sampleReason} /> : null}
 
-      <section aria-label="خلاصه دارایی" className="grid gap-4 md:grid-cols-3">
-        {view.kpis.map((kpi) => (
-          <KpiTile
-            key={kpi.id}
-            label={kpi.label}
-            value={kpi.value}
-            unit={kpi.unit}
-            hint={kpi.hint}
-            emphasis={kpi.emphasis}
-            valueTone={kpi.valueTone}
-            delta={kpi.delta}
-          />
-        ))}
-      </section>
+      <section aria-label="خلاصه مالی سبد" className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(19rem,.9fr)]">
+        <div className="grid min-w-0 content-start self-start gap-5">
+          {total ? (
+            <article className="portfolio-hero relative overflow-hidden rounded-[1.4rem] p-4 sm:p-5 lg:p-6">
+              <div className="relative z-10 flex min-h-32 flex-col justify-between gap-4 sm:min-h-36 sm:flex-row sm:items-end">
+                <div className="min-w-0">
+                  <p className="portfolio-hero-muted text-sm font-medium">ارزش کل سبد</p>
+                  <p className="numeric mt-2 whitespace-nowrap text-2xl font-bold tracking-tight sm:text-3xl lg:text-[2rem]">
+                    {total.exactValue ?? total.value}
+                  </p>
+                  {(total.exactValue ? "ریال" : total.unit) ? (
+                    <p className="portfolio-hero-muted mt-1 text-sm">{total.exactValue ? "ریال" : total.unit}</p>
+                  ) : null}
+                  <p className="portfolio-hero-muted mt-2 text-xs leading-5">{total.hint}</p>
+                </div>
+                <Link
+                  href="/basket"
+                  className="inline-flex min-h-11 w-fit shrink-0 items-center gap-2 rounded-xl bg-white/12 px-4 text-sm font-semibold text-white transition hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  مشاهدهٔ دارایی‌ها
+                  <ArrowLeft className="size-4" aria-hidden />
+                </Link>
+              </div>
+              <span aria-hidden className="pointer-events-none absolute -left-12 -top-20 size-64 rounded-full border border-white/10" />
+              <span aria-hidden className="pointer-events-none absolute -left-2 -top-10 size-44 rounded-full border border-white/10" />
+            </article>
+          ) : null}
 
-      <section className="grid gap-4 lg:grid-cols-5">
-        <ChartContainer className="min-w-0 lg:col-span-2" title="ترکیب دارایی" description="سهم هر طبقه از ارزش فعلی سبد.">
-          <AssetChart slices={view.slices} />
-        </ChartContainer>
-        <ChartContainer
-          className="min-w-0 lg:col-span-3"
-          title="عملکرد سبد"
-          description={view.seriesCaption}
-          action={
-            view.seriesDelta ? (
-              <span className={`numeric text-sm ${toneClassName[view.seriesDelta.tone]}`}>{view.seriesDelta.text}</span>
+          <Card
+            title="روند ارزش سبد"
+            action={
+              view.seriesDelta ? (
+                <span className={`numeric rounded-full bg-muted px-3 py-1.5 text-sm font-semibold ${toneClassName[view.seriesDelta.tone]}`}>
+                  {view.seriesDelta.text}
+                </span>
+              ) : null
+            }
+            className="min-w-0"
+          >
+            <InteractiveLineChart
+              points={view.series.map((point) => ({ label: point.label, value: point.value }))}
+              unit="ریال"
+            />
+          </Card>
+          <Card
+            title="ترکیب دارایی"
+            description="سهم هر طبقه از ارزش فعلی سبد."
+            action={
+              <Link href="/allocations" aria-label="جزئیات تخصیص" className="grid size-9 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground">
+                <ArrowUpLeft className="size-4" aria-hidden />
+              </Link>
+            }
+            className="min-w-0"
+          >
+            <AssetChart slices={view.slices} />
+          </Card>
+        </div>
+
+        <div className="grid min-w-0 content-start self-start gap-5 sm:grid-cols-2 xl:grid-cols-1">
+          {today ? (
+            <KpiTile
+              label={today.label}
+              value={today.value}
+              unit={today.unit}
+              hint={today.hint}
+              valueTone={today.valueTone}
+              delta={today.delta}
+              density="regular"
+            />
+          ) : null}
+          {returnKpi ? (
+            <KpiTile
+              label={returnKpi.label}
+              value={returnKpi.value}
+              unit={returnKpi.unit}
+              hint={returnKpi.hint}
+              valueTone={returnKpi.valueTone}
+              delta={returnKpi.delta}
+              density="regular"
+            />
+          ) : null}
+          <Card
+            title="فعالیت‌های اخیر"
+            description="پنج تراکنش آخر دفتر شما."
+            action={<Link href="/transactions" className="text-xs font-semibold text-primary underline underline-offset-4">دفتر تراکنش‌ها</Link>}
+            className="sm:col-span-2 min-w-0 xl:col-span-1"
+          >
+            {view.trades.length === 0 ? (
+              <p className="rounded-xl bg-muted/70 px-4 py-3 text-sm leading-7 text-muted-foreground">{view.tradesNote}</p>
             ) : (
-              <span className="text-xs text-muted-foreground">یک ماه</span>
-            )
-          }
-        >
-          <InteractiveLineChart
-            points={view.series.map((point) => ({ label: point.label, value: point.value }))}
-            unit="ریال"
-          />
-        </ChartContainer>
-      </section>
-
-      <section className="grid gap-4 lg:grid-cols-2">
-        <Card
-          title="هشدارهای فعال"
-          description="قاعده‌های قیمتی و شرطی که روشن هستند."
-          action={
-            <Link href="/alerts" className="text-xs text-muted-foreground underline underline-offset-4">
-              همه
-            </Link>
-          }
-        >
-          {view.alerts.length === 0 ? (
-            <p className="text-sm leading-7 text-muted-foreground">{view.alertsNote}</p>
-          ) : (
-            <ul className="grid gap-3">
-              {view.alerts.map((alert) => (
-                <AlertRow key={alert.id} title={alert.title} meta={alert.meta} />
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <Card
-          title="آخرین معاملات"
-          description="پنج تراکنش اخیر دفتر."
-          action={
-            <Link href="/transactions" className="text-xs text-muted-foreground underline underline-offset-4">
-              همه
-            </Link>
-          }
-        >
-          {view.trades.length === 0 ? (
-            <p className="text-sm leading-7 text-muted-foreground">{view.tradesNote}</p>
-          ) : (
-            <ul className="grid gap-2">
-              {view.trades.map((trade) => (
-                <li key={trade.id} className="flex items-center justify-between gap-3 rounded-xl px-1 py-1.5">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <SideBadge side={trade.side} label={trade.sideLabel} />
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm">{trade.title}</span>
-                      {trade.note ? <span className="block truncate text-xs text-muted-foreground">{trade.note}</span> : null}
+              <ul className="divide-y divide-line">
+                {view.trades.map((trade) => (
+                  <li key={trade.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                    <span className="flex min-w-0 items-center gap-3">
+                      <SideBadge side={trade.side} label={trade.sideLabel} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium">{trade.title}</span>
+                        {trade.note ? <span className="mt-0.5 block truncate text-xs text-muted-foreground">{trade.note}</span> : null}
+                      </span>
                     </span>
-                  </span>
-                  <span className="shrink-0 text-end">
-                    <span className="numeric block text-sm">{trade.qty}</span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">{trade.when}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+                    <span className="shrink-0 text-end">
+                      <span className="numeric block text-sm font-medium">{trade.qty}</span>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">{trade.when}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          <Card
+            title="هشدارهای فعال"
+            description="مواردی که برای پیگیری به توجه نیاز دارند."
+            action={<Link href="/alerts" className="text-xs font-semibold text-primary underline underline-offset-4">همهٔ هشدارها</Link>}
+            className="sm:col-span-2 min-w-0 xl:col-span-1"
+          >
+            {view.alerts.length === 0 ? (
+              <p className="rounded-xl bg-muted/70 px-4 py-3 text-sm leading-7 text-muted-foreground">{view.alertsNote}</p>
+            ) : (
+              <ul className="grid gap-3">{view.alerts.map((alert) => <AlertRow key={alert.id} title={alert.title} meta={alert.meta} />)}</ul>
+            )}
+          </Card>
+        </div>
       </section>
+
     </div>
   );
 }

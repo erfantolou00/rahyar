@@ -25,5 +25,6 @@ describe("priceListHref", () => {
   it("omits the page when it is the first page", () => {
     expect(priceListHref("", 1)).toBe("/prices");
     expect(priceListHref("فولاد", 2)).toBe("/prices?q=%D9%81%D9%88%D9%84%D8%A7%D8%AF&page=2");
+    expect(priceListHref("فولاد", 2, true)).toBe("/prices?history=1&q=%D9%81%D9%88%D9%84%D8%A7%D8%AF&page=2");
   });
 });

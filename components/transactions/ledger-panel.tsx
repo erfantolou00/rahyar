@@ -3,6 +3,7 @@
 import { createAccount, transferHolding } from "@/app/(dashboard)/basket/actions";
 import { AccountSelect, type BasketAccount } from "@/components/basket/account-select";
 import { ShamsiDateField } from "@/components/basket/shamsi-date-field";
+import { Field } from "@/components/chrome";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatNumber } from "@/lib/finance/format";
@@ -45,27 +46,28 @@ export function LedgerPanel({
         <CardTitle className="text-base">حساب‌های معاملات</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-4">
-        <p className="text-sm leading-6 text-muted-foreground">
+        <p className="rounded-xl bg-muted/60 px-3 py-2.5 text-sm leading-6 text-muted-foreground">
           خرید و فروش فقط نقد همان حساب و همان ارز را جابه‌جا می‌کند. انتقال، جمع دارایی را عوض نمی‌کند.
         </p>
         {accounts.length === 0 ? (
           <p className="text-sm text-muted-foreground">هنوز حسابی ساخته نشده است. اولین ثبت، حساب پیش‌فرض را می‌سازد.</p>
         ) : (
-          <ul className="grid gap-3">
+          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {accounts.map((account) => {
               const held = positions.filter((position) => position.accountId === account.id);
               return (
-                <li key={account.id} className="rounded-lg border border-line px-3 py-2">
-                  <p className="text-sm font-medium">
-                    {account.name}
-                    <span className="mr-2 text-muted-foreground">
-                      {kindLabels[account.kind]} · {account.currency === "usd" ? "دلار" : "ریال"}
+                <li key={account.id} className="min-w-0 rounded-xl border border-line bg-card/70 p-3">
+                  <div className="flex min-w-0 items-start justify-between gap-2">
+                    <p className="truncate text-sm font-semibold">{account.name}</p>
+                    <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-[10px] text-muted-foreground">
+                      {account.currency === "usd" ? "دلار" : "ریال"}
                     </span>
-                  </p>
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">{kindLabels[account.kind]}</p>
                   {held.length === 0 ? (
-                    <p className="mt-1 text-sm text-muted-foreground">مانده‌ای در این حساب نیست.</p>
+                    <p className="mt-3 border-t border-line pt-2 text-xs text-muted-foreground">مانده‌ای در این حساب نیست.</p>
                   ) : (
-                    <ul className="mt-1 grid gap-1">
+                    <ul className="mt-3 grid gap-1 border-t border-line pt-2">
                       {held.map((position) => (
                         <li key={position.assetId} className="flex justify-between gap-3 text-sm">
                           <span>{position.name}</span>
@@ -80,18 +82,26 @@ export function LedgerPanel({
           </ul>
         )}
         <div className="grid gap-4 lg:grid-cols-2">
-          <form action={createAccount} className="grid gap-3">
-            <p className="text-sm font-medium">حساب جدید</p>
-            <input name="name" required maxLength={80} placeholder="نام حساب" className="h-10 rounded-lg border border-input bg-card px-2.5 text-sm" />
-            <select name="kind" defaultValue="brokerage" className="h-10 rounded-lg border border-input bg-card px-2.5 text-sm">
-              {Object.entries(kindLabels).map(([kind, label]) => (
-                <option key={kind} value={kind}>{label}</option>
-              ))}
-            </select>
-            <select name="currency" defaultValue="rial" className="h-10 rounded-lg border border-input bg-card px-2.5 text-sm">
-              <option value="rial">ریال</option>
-              <option value="usd">دلار</option>
-            </select>
+          <form action={createAccount} className="grid content-start gap-3 rounded-xl border border-line p-3 sm:p-4">
+            <h3 className="text-sm font-semibold">افزودن حساب</h3>
+            <Field label="نام حساب">
+              <input name="name" required maxLength={80} placeholder="مثلاً کارگزاری اصلی" className="field-input" />
+            </Field>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="نوع حساب">
+                <select name="kind" defaultValue="brokerage" className="field-input">
+                  {Object.entries(kindLabels).map(([kind, label]) => (
+                    <option key={kind} value={kind}>{label}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="واحد حساب">
+                <select name="currency" defaultValue="rial" className="field-input">
+                  <option value="rial">ریال</option>
+                  <option value="usd">دلار</option>
+                </select>
+              </Field>
+            </div>
             <SaveButton>ساخت حساب</SaveButton>
           </form>
           <TransferForm accounts={accounts} holdings={holdings} />
@@ -117,8 +127,8 @@ function TransferForm({
     return <p className="text-sm text-muted-foreground">برای انتقال، اول یک دارایی در سبد لازم است.</p>;
   }
   return (
-    <form action={transferHolding} className="grid gap-3">
-      <p className="text-sm font-medium">انتقال بین حساب‌ها</p>
+    <form action={transferHolding} className="grid content-start gap-3 rounded-xl border border-line p-3 sm:p-4">
+      <h3 className="text-sm font-semibold">انتقال بین حساب‌ها</h3>
       <input
         type="hidden"
         name="idempotency_key"
@@ -127,20 +137,24 @@ function TransferForm({
           if (node && !node.value) node.value = crypto.randomUUID();
         }}
       />
-      <select
-        name="id"
-        required
-        value={assetId}
-        onChange={(event) => setAssetId(event.target.value)}
-        className="h-10 rounded-lg border border-input bg-card px-2.5 text-sm"
-      >
-        {holdings.map((holding) => (
-          <option key={holding.id} value={holding.id}>{holding.name}</option>
-        ))}
-      </select>
+      <Field label="دارایی">
+        <select
+          name="id"
+          required
+          value={assetId}
+          onChange={(event) => setAssetId(event.target.value)}
+          className="field-input"
+        >
+          {holdings.map((holding) => (
+            <option key={holding.id} value={holding.id}>{holding.name}</option>
+          ))}
+        </select>
+      </Field>
       <AccountSelect key={`${currency}-from`} accounts={accounts} currency={currency} id="transfer-from" label="از حساب" />
       <AccountSelect key={`${currency}-to`} accounts={accounts} currency={currency} name="counter_account_id" id="transfer-to" label="به حساب" />
-      <input name="quantity" required inputMode="decimal" dir="ltr" placeholder="مقدار" className="h-10 rounded-lg border border-input bg-card px-2.5 text-sm" />
+      <Field label="مقدار انتقال">
+        <input name="quantity" required inputMode="decimal" dir="ltr" placeholder="مقدار" className="field-input text-left" />
+      </Field>
       <ShamsiDateField name="traded_on" defaultValue={todayKey()} label="تاریخ" />
       <SaveButton>ثبت انتقال</SaveButton>
     </form>

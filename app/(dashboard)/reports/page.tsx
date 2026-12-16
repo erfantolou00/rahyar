@@ -61,63 +61,65 @@ export default async function ReportsPage({
       {!reports.ok ? (
         <SchemaNotice missing={reports.missingSchema} />
       ) : (
-        <div className="grid gap-4">
-          <div className="flex flex-wrap gap-2">
-            <form action={createWeeklyReport}>
-              <SubmitButton>ساخت گزارش هفتگی</SubmitButton>
-            </form>
-            <form action={captureReport}>
-              <button
-                type="submit"
-                className="rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-medium hover:bg-accent-soft"
-              >
-                ساخت گزارش لحظه‌ای
-              </button>
-            </form>
-          </div>
-          <FisManualForm stocks={stocks} sheets={sheets} />
-          {reports.data.length === 0 ? (
-            <Panel>
-              <EmptyState>گزارشی ذخیره نشده است.</EmptyState>
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(19rem,.85fr)]">
+          <div className="grid gap-5">
+            <Panel title="ساخت گزارش">
+              <p className="mb-4 text-sm leading-7 text-muted-foreground">گزارش دوره‌ای سبد را ذخیره کن یا یک تصویر لحظه‌ای از دفتر بگیر.</p>
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                <form action={createWeeklyReport}>
+                  <SubmitButton>ساخت گزارش هفتگی</SubmitButton>
+                </form>
+                <form action={captureReport}>
+                  <button
+                    type="submit"
+                    className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-line bg-card px-4 text-sm font-medium transition hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto"
+                  >
+                    ساخت گزارش لحظه‌ای
+                  </button>
+                </form>
+              </div>
             </Panel>
-          ) : (
-            <ul className="grid gap-3">
-            {parsedReports.map(({ report, weekly, fis }) => {
-                return (
+            <Panel title="تحلیل بنیادی">
+              <p className="mb-4 text-sm leading-7 text-muted-foreground">یک نماد را انتخاب کن و داده‌های بنیادی و فرم دستی را بررسی کن.</p>
+              <FisManualForm stocks={stocks} sheets={sheets} />
+            </Panel>
+          </div>
+          <Panel title="گزارش‌های ذخیره‌شده">
+            {reports.data.length === 0 ? (
+              <EmptyState>گزارشی ذخیره نشده است.</EmptyState>
+            ) : (
+              <ul className="grid gap-3">
+                {parsedReports.map(({ report, weekly, fis }) => (
                   <li key={report.id}>
                     <Link
                       href={`/reports/${report.id}`}
-                      className="block rounded-2xl border border-line bg-card p-4 shadow-sm hover:bg-accent-soft"
+                      className="block min-w-0 rounded-2xl border border-line bg-background/70 p-4 transition hover:border-primary/35 hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
-                      <p className="font-medium">
-                        {reportTypeLabels[report.type]}
-                        <span className="numeric text-muted-foreground"> · {formatTimestamp(report.created_at)}</span>
+                      <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 font-semibold">
+                        <span>{reportTypeLabels[report.type]}</span>
+                        <time className="numeric text-xs font-normal text-muted-foreground" dateTime={report.created_at}>
+                          {formatTimestamp(report.created_at)}
+                        </time>
                       </p>
                       {weekly ? (
-                        <p className="mt-2 text-sm text-muted-foreground">
-                          ارزش <span className="numeric">{formatMoney(weekly.portfolio.total_value)}</span>
-                          {" · "}
-                          <span className="numeric">
-                            {formatWeekChange(weekly.portfolio.change_value, weekly.portfolio.change_percent)}
-                          </span>
-                          {" · "}
-                          <span className="numeric">{formatNumber(weekly.alerts.length, 0)}</span>
-                          {" هشدار"}
+                        <p className="mt-3 flex flex-wrap gap-x-2 gap-y-1 text-sm leading-6 text-muted-foreground">
+                          <span>ارزش <span className="numeric">{formatMoney(weekly.portfolio.total_value)}</span></span>
+                          <span className="numeric">{formatWeekChange(weekly.portfolio.change_value, weekly.portfolio.change_percent)}</span>
+                          <span><span className="numeric">{formatNumber(weekly.alerts.length, 0)}</span> هشدار</span>
                         </p>
                       ) : fis ? (
-                        <p className="mt-2 text-sm text-muted-foreground">
-                          ارزیابی <span className="numeric">{formatNumber(fis.stocks.length, 0)}</span>
-                          {" سهم"}
+                        <p className="mt-3 text-sm text-muted-foreground">
+                          ارزیابی <span className="numeric">{formatNumber(fis.stocks.length, 0)}</span> سهم
                         </p>
                       ) : (
-                        <p className="mt-2 text-sm text-muted-foreground">تصویر ذخیره‌شده دفتر</p>
+                        <p className="mt-3 text-sm text-muted-foreground">تصویر ذخیره‌شده دفتر</p>
                       )}
                     </Link>
                   </li>
-                );
-              })}
-            </ul>
-          )}
+                ))}
+              </ul>
+            )}
+          </Panel>
         </div>
       )}
     </div>

@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import { Field, Notice, PageHeader, Panel, SchemaNotice, SubmitButton, errorMessage } from "@/components/chrome";
 import { PriceFeedsDialog } from "@/components/price-feeds-dialog";
 import { PricesBrowser } from "@/components/prices-browser";
+import { PricesMarketBoard } from "@/components/prices-market-board";
 import { RefreshPricesButton } from "@/components/refresh-prices-button";
+import Link from "next/link";
 import { createPrice } from "@/app/(dashboard)/prices/actions";
 import { formatDollar, formatNumber, formatTimestamp, toNumber } from "@/lib/finance/format";
 import { btcInUsdt } from "@/lib/finance/prices/btc";
 import { loadPriceFeeds } from "@/lib/finance/prices/feed-store";
 import { loadPricePage, parsePriceListQuery } from "@/lib/finance/prices/list";
+import type { Price, PriceDay } from "@/lib/finance/types";
 import { assetTypeLabels } from "@/lib/finance/labels";
 import { assetTypes } from "@/lib/finance/types";
 import { getAuthorizedSession } from "@/lib/supabase/auth";
@@ -18,7 +21,7 @@ export const metadata: Metadata = { title: "قیمت‌ها" };
 export default async function PricesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; q?: string; page?: string }>;
+  searchParams: Promise<{ error?: string; q?: string; page?: string; history?: string }>;
 }) {
   const params = await searchParams;
   const supabase = await createClient();
@@ -27,7 +30,15 @@ export default async function PricesPage({
     ? await loadPriceFeeds(session.supabase, session.userId)
     : { feeds: [], missingSchema: false };
   const query = parsePriceListQuery(params.q, params.page);
-  const prices = await loadPricePage(supabase, query);
+  const showHistory = params.history === "1";
+  const [latestResult, daysResult, prices] = await Promise.all([
+    supabase.from("latest_prices").select("*").eq("user_id", session?.userId ?? ""),
+    supabase.from("price_days").select("*").eq("user_id", session?.userId ?? "").order("day", { ascending: false }).limit(200),
+    showHistory ? loadPricePage(supabase, query) : Promise.resolve(null),
+  ]);
+  const latestPrices = (latestResult.data ?? []) as Price[];
+  const dailyPrices = (daysResult.data ?? []) as PriceDay[];
+  const usdRial = latestPrices.find((row) => row.symbol.toUpperCase() === "USD");
 
   return (
     <div>
@@ -42,11 +53,24 @@ export default async function PricesPage({
         }
       />
       <Notice message={errorMessage(params.error)} />
-      {!prices.ok ? (
-        <SchemaNotice missing={prices.missingSchema} />
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <Panel title="آخرین ثبت‌ها">
+      {latestResult.error ? <Notice message="قیمت‌های بازار از پایگاه خوانده نشدند." /> : null}
+      {!latestResult.error && daysResult.error ? <Notice message="درصد تغییر روزانه برای بعضی نمادها در دسترس نیست." /> : null}
+      <div className="grid gap-4">
+        <PricesMarketBoard prices={latestPrices} days={dailyPrices} usdRial={usdRial ? toNumber(usdRial.price) : null} />
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3">
+          <div>
+            <p className="text-sm font-semibold">آرشیو قیمت‌ها</p>
+            <p className="mt-1 text-xs text-muted-foreground">ثبت‌های قبلی و قیمت‌های دستی فقط در صورت نیاز بارگیری می‌شوند.</p>
+          </div>
+          <Link href={showHistory ? "/prices" : "/prices?history=1"} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-line px-4 text-sm font-semibold transition hover:bg-muted">
+            {showHistory ? "پنهان‌کردن آرشیو" : "نمایش آرشیو قیمت‌ها"}
+          </Link>
+        </div>
+        {showHistory ? !prices?.ok ? (
+          <SchemaNotice missing={Boolean(prices?.missingSchema)} />
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <Panel title="آخرین ثبت‌ها">
             <PricesBrowser
               needle={query.needle}
               page={prices.page}
@@ -54,7 +78,7 @@ export default async function PricesPage({
               total={prices.total}
               rows={prices.rows.map((row) => {
                 const raw = toNumber(row.price);
-                const shown = shownPrice(row.symbol, raw, prices.usd);
+                  const shown = shownPrice(row.symbol, raw, prices.usd);
                 return {
                   id: row.id,
                   timeLabel: formatTimestamp(row.timestamp),
@@ -67,8 +91,8 @@ export default async function PricesPage({
                 };
               })}
             />
-          </Panel>
-          <Panel title="قیمت جدید">
+            </Panel>
+            <Panel title="قیمت جدید">
             <form action={createPrice} className="grid gap-3">
               <Field label="نوع">
                 <select name="asset_type" required className="field-input">
@@ -90,9 +114,10 @@ export default async function PricesPage({
               </Field>
               <SubmitButton>ثبت قیمت</SubmitButton>
             </form>
-          </Panel>
-        </div>
-      )}
+            </Panel>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

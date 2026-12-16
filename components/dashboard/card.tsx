@@ -21,8 +21,8 @@ export function Card({
       {title || action || description ? (
         <header className={cn("flex items-start justify-between gap-3", density === "compact" ? "mb-2" : "mb-4")}>
           <div className="min-w-0">
-            {title ? <h2 className="text-sm font-semibold tracking-tight">{title}</h2> : null}
-            {description ? <p className="mt-1 text-xs leading-6 text-muted-foreground">{description}</p> : null}
+            {title ? <h2 className="text-base font-semibold leading-6 tracking-tight">{title}</h2> : null}
+            {description ? <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p> : null}
           </div>
           {action}
         </header>

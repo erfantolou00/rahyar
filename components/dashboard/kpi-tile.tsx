@@ -36,7 +36,7 @@ export function KpiTile({
         <p
           className={cn(
             "numeric font-semibold tracking-tight",
-            compact ? "text-xl leading-6" : emphasis ? "text-3xl sm:text-4xl" : "text-2xl sm:text-3xl",
+            compact ? "text-base leading-5 sm:text-lg sm:leading-6 lg:text-xl" : emphasis ? "text-3xl sm:text-4xl" : "text-2xl sm:text-3xl",
             valueTone === "neutral" ? "text-foreground" : toneClassName[valueTone],
           )}
         >

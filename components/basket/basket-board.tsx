@@ -2,17 +2,25 @@
 
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
-import { Info } from "lucide-react";
+import {
+  Banknote,
+  Bitcoin,
+  BriefcaseBusiness,
+  ChartNoAxesCombined,
+  CircleDollarSign,
+  Coins,
+  House,
+  Info,
+  Landmark,
+  Search,
+} from "lucide-react";
 import { createAsset, deleteAsset, updateAsset } from "@/app/(dashboard)/basket/actions";
 import { AssetDetailDialog } from "@/components/basket/asset-detail-dialog";
 import { AssetFields } from "@/components/basket/asset-fields";
 import { FundamentalsLoader } from "@/components/basket/fundamentals-loader";
-import { KpiTile } from "@/components/dashboard/kpi-tile";
 import { HoldingGrowthDialog } from "@/components/holding-growth-dialog";
 import { emptyAssetValues, type AssetFormValues } from "@/lib/finance/basket-fields";
 import type { PresentedMark, PresentedRow, ValueTone } from "@/lib/finance/basket-view";
-import type { Tone } from "@/lib/overview/tone";
-import type { OverviewSliceView } from "@/lib/overview/view";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,16 +39,9 @@ const toneClass: Record<ValueTone, string> = {
   empty: "text-muted-foreground",
 };
 
-function tileTone(tone: ValueTone): Tone {
-  if (tone === "up") return "profit";
-  if (tone === "down") return "loss";
-  return "neutral";
-}
-
 export function BasketBoard({
   marks,
   rows,
-  slices,
   totalValue,
   totalAbsolute,
   totalPercent,
@@ -48,7 +49,6 @@ export function BasketBoard({
 }: {
   marks: PresentedMark[];
   rows: PresentedRow[];
-  slices: OverviewSliceView[];
   totalValue: string;
   totalAbsolute: string;
   totalPercent: string;
@@ -59,97 +59,156 @@ export function BasketBoard({
   const [growth, setGrowth] = useState<PresentedRow | null>(null);
   const [detail, setDetail] = useState<PresentedRow | null>(null);
   const [tab, setTab] = useState<"holdings" | "fundamentals">("holdings");
+  const [query, setQuery] = useState("");
+  const filteredRows = rows.filter((row) => row.cells.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
 
   return (
     <div className="grid gap-4">
-      <div className="grid lg:grid-cols-3 grid-cols-2 gap-2">
-        {marks.map((mark) => (
-          <article key={mark.title} className="surface-card surface-card-compact min-w-0">
-            <p className="text-xs text-muted-foreground">{mark.title}</p>
-            <p className="numeric mt-1 truncate text-2xl font-semibold">{mark.price}</p>
-            <p className={mark.stale ? "mt-1 truncate text-[11px] text-warn" : "mt-1 truncate text-[11px] text-muted-foreground"}>
-              {mark.updatedLabel}
-            </p>
+      <section aria-label="ارزش و بازده سبد" className="surface-card grid gap-4 p-4 sm:grid-cols-[minmax(0,1.3fr)_minmax(16rem,.7fr)] sm:items-center sm:px-5">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-muted-foreground">ارزش فعلی دارایی‌ها</p>
+          <p className="numeric mt-1 break-words text-2xl font-bold tracking-tight sm:text-3xl">{totalValue}</p>
+        </div>
+        <div className="grid grid-cols-[minmax(0,7fr)_minmax(0,3fr)] gap-2">
+          <div className="min-w-0 rounded-xl bg-muted/60 px-3 py-2.5">
+            <p className="text-[11px] text-muted-foreground">سود و زیان کل</p>
+            <p className={`numeric mt-1 break-words text-sm font-bold ${toneClass[totalTone]}`}>{totalAbsolute}</p>
+          </div>
+          <div className="min-w-0 rounded-xl bg-muted/60 px-3 py-2.5">
+            <p className="text-[11px] text-muted-foreground">بازده کل</p>
+            <p className={`numeric mt-1 text-sm font-bold ${toneClass[totalTone]}`}>{totalPercent}</p>
+          </div>
+        </div>
+      </section>
+
+      <section aria-label="قیمت‌های بازار" className="grid grid-cols-2 gap-2">
+        {marks.filter((mark) => mark.title !== "بیت‌کوین").map((mark) => (
+          <article key={mark.title} className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2 sm:px-4">
+            <p className="truncate text-xs font-medium text-muted-foreground sm:text-sm">{mark.title}</p>
+            <div className="min-w-0 text-left">
+              <p className="numeric truncate text-sm font-semibold">{mark.price}</p>
+              {mark.stale ? <p className="truncate text-[10px] text-warn">{mark.updatedLabel}</p> : null}
+            </div>
           </article>
         ))}
-        <KpiTile density="compact" label="ارزش سبد" value={totalValue} />
-        <KpiTile density="compact" label="سود و زیان" value={totalAbsolute} valueTone={tileTone(totalTone)} />
-        <KpiTile density="compact" label="بازده" value={totalPercent} valueTone={tileTone(totalTone)} />
-      </div>
+      </section>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-2" role="tablist" aria-label="نمای سبد">
+      <section aria-label="فهرست دارایی‌ها" className="grid gap-3">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="relative min-w-0 sm:w-64">
+              <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <input
+                type="search"
+                aria-label="جست‌وجو در دارایی‌ها"
+                placeholder="جست‌وجوی دارایی"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                className="field-input pr-11 text-right placeholder:text-right"
+              />
+            </div>
+            <Dialog>
+              <DialogTrigger render={<Button type="button" className="w-full sm:w-auto" />}>افزودن دارایی</DialogTrigger>
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle>دارایی جدید</DialogTitle>
+                  <DialogDescription>
+                    مبنای قیمت را ریال یا دلار انتخاب کنید. موجودی را بعد از ساخت، از خود کارت کم و زیاد کنید.
+                  </DialogDescription>
+                </DialogHeader>
+                <AssetEditor action={createAsset} values={emptyAssetValues()} submitLabel="افزودن به سبد" />
+              </DialogContent>
+            </Dialog>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card p-2.5">
+          <div className="flex gap-1" role="tablist" aria-label="نمای سبد">
           <button
             type="button"
             role="tab"
             aria-selected={tab === "holdings"}
+            aria-controls="holdings-panel"
             onClick={() => setTab("holdings")}
-            className={tab === "holdings" ? "rounded-full bg-primary px-3 py-1 text-sm text-primary-foreground" : "rounded-full px-3 py-1 text-sm text-muted-foreground hover:bg-muted"}
+            className={tab === "holdings" ? "min-h-10 rounded-xl bg-secondary px-4 text-sm font-semibold text-secondary-foreground" : "min-h-10 rounded-xl px-4 text-sm text-muted-foreground hover:bg-muted"}
           >
-            سبد
+            همهٔ دارایی‌ها
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={tab === "fundamentals"}
+            aria-controls="fundamentals-panel"
             onClick={() => setTab("fundamentals")}
-            className={tab === "fundamentals" ? "rounded-full bg-primary px-3 py-1 text-sm text-primary-foreground" : "rounded-full px-3 py-1 text-sm text-muted-foreground hover:bg-muted"}
+            className={tab === "fundamentals" ? "min-h-10 rounded-xl bg-secondary px-4 text-sm font-semibold text-secondary-foreground" : "min-h-10 rounded-xl px-4 text-sm text-muted-foreground hover:bg-muted"}
           >
-            بنیادی
+            تحلیل بنیادی
           </button>
+          </div>
+          <p className="px-2 text-xs text-muted-foreground">{rows.length.toLocaleString("fa-IR")} دارایی</p>
         </div>
-        <Dialog>
-          <DialogTrigger render={<Button type="button" size="sm" variant="outline" />}>افزودن</DialogTrigger>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>دارایی جدید</DialogTitle>
-              <DialogDescription>
-                مبنای قیمت را ریال یا دلار انتخاب کنید. موجودی را بعد از ساخت، از خود کارت کم و زیاد کنید.
-              </DialogDescription>
-            </DialogHeader>
-            <AssetEditor action={createAsset} values={emptyAssetValues()} submitLabel="افزودن به سبد" />
-          </DialogContent>
-        </Dialog>
-      </div>
 
-      <div className={tab === "fundamentals" ? "grid gap-4" : "hidden"}>
+      <div id="fundamentals-panel" role="tabpanel" hidden={tab !== "fundamentals"} className="grid gap-4">
         <FundamentalsLoader enabled={tab === "fundamentals"} />
       </div>
 
-      {tab === "holdings" ? (
-        <>
-          {rows.length === 0 ? (
-            <p className="text-sm leading-7 text-muted-foreground">هنوز دارایی‌ای در سبد نیست.</p>
-          ) : (
-            <ul className="grid grid-cols-2 lg:grid-cols-3 gap-2">
-              {rows.map((row) => (
-                <li key={row.id} className="surface-card surface-card-compact flex items-center justify-between gap-3">
+      <div id="holdings-panel" role="tabpanel" hidden={tab !== "holdings"}>
+        {rows.length === 0 ? (
+          <p className="surface-card text-sm leading-7 text-muted-foreground">هنوز دارایی‌ای در سبد نیست.</p>
+        ) : filteredRows.length === 0 ? (
+          <p className="surface-card text-sm leading-7 text-muted-foreground">دارایی‌ای با این نام پیدا نشد.</p>
+        ) : (
+          <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+            {filteredRows.map((row) => (
+              <li key={row.id} className={`surface-card group min-w-0 p-3 transition hover:border-primary/25 sm:p-4 ${holdingSurface(row)}`}>
+                <div className="flex min-w-0 items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate font-medium">{row.cells.name}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">{row.cells.type}</p>
-                    {row.stale && row.updatedLabel ? <p className="mt-0.5 text-[11px] text-warn">{row.updatedLabel}</p> : null}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <div className="text-end">
-                      <p className="numeric text-sm">{row.cells.currentValue}</p>
-                      <p className={`numeric text-xs ${toneClass[row.tone]}`}>{row.cells.percent}</p>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <HoldingIcon row={row} />
+                      <p className="truncate text-base font-bold">{row.cells.name}</p>
                     </div>
-                    <button
-                      type="button"
-                      aria-label={`اطلاعات ${row.cells.name}`}
-                      onClick={() => setDetail(row)}
-                      className="grid size-8 place-items-center rounded-full border border-line text-muted-foreground hover:bg-muted hover:text-foreground"
-                    >
-                      <Info className="size-4" aria-hidden />
-                    </button>
                   </div>
-                </li>
-              ))}
-            </ul>
-          )}
-         
-        </>
-      ) : null}
+                  <button
+                    type="button"
+                    aria-label={`جزئیات ${row.cells.name}`}
+                    onClick={() => setDetail(row)}
+                    className="grid size-9 shrink-0 place-items-center rounded-xl text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <Info className="size-[18px]" aria-hidden />
+                  </button>
+                </div>
+                <div className="mt-3 flex items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs text-muted-foreground">ارزش فعلی</p>
+                    <p className="numeric mt-1 break-words text-lg font-bold tracking-tight">{row.cells.currentValue}</p>
+                  </div>
+                  <div className="shrink-0 text-end">
+                    <p className="text-xs text-muted-foreground">بازده</p>
+                    <p className={`numeric mt-1 text-sm font-bold ${toneClass[row.tone]}`}>{row.cells.percent}</p>
+                  </div>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-3 border-t border-line pt-2.5 text-xs">
+                  <div>
+                    <p className="text-muted-foreground">موجودی</p>
+                    <p className="numeric mt-1 font-semibold">{row.cells.quantity}</p>
+                  </div>
+                  <div className="text-end">
+                    <p className="text-muted-foreground">قیمت فعلی</p>
+                    <p className="numeric mt-1 font-semibold">{row.cells.currentPrice}</p>
+                  </div>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-3 border-t border-line/70 pt-2 text-[11px]">
+                  <p className="shrink-0 text-muted-foreground">وزن در سبد <span className="numeric font-medium">{row.cells.weight}</span></p>
+                  <p className={row.stale ? "truncate text-warn" : "truncate text-muted-foreground"}>
+                    {row.updatedLabel ?? ""}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      </section>
 
       <AssetDetailDialog
         row={detail}
@@ -213,6 +272,41 @@ export function BasketBoard({
       </Dialog>
     </div>
   );
+}
+
+function holdingSurface(row: PresentedRow): string {
+  const kind = row.values.allocation_class.toLowerCase();
+  if (["gold", "coin"].includes(kind)) return "holding-surface-gold";
+  if (["usd", "cash"].includes(kind)) return "holding-surface-currency";
+  if (kind === "crypto") return "holding-surface-crypto";
+  if (["stock", "fund"].includes(kind)) return "holding-surface-equity";
+  return "";
+}
+
+function HoldingIcon({ row }: { row: PresentedRow }) {
+  const kind = row.values.allocation_class.toLowerCase();
+  const type = row.values.type;
+  const className = `size-4 shrink-0 ${
+    ["gold", "coin"].includes(kind) || type === "gold" || type === "coin"
+      ? "text-amber-700"
+      : ["usd", "cash"].includes(kind) || type === "usd" || type === "cash"
+        ? "text-emerald-700"
+        : kind === "crypto" || type === "crypto"
+          ? "text-orange-700"
+          : kind === "stock" || type === "stock"
+            ? "text-slate-700"
+            : "text-muted-foreground"
+  }`;
+
+  if (kind === "crypto" || type === "crypto") return <Bitcoin className={className} aria-hidden />;
+  if (["gold", "coin"].includes(kind) || type === "gold" || type === "coin") return <Coins className={className} aria-hidden />;
+  if (type === "cash") return <Banknote className={className} aria-hidden />;
+  if (kind === "usd" || type === "usd") return <CircleDollarSign className={className} aria-hidden />;
+  if (kind === "stock" || type === "stock") return <ChartNoAxesCombined className={className} aria-hidden />;
+  if (type === "fund") return <BriefcaseBusiness className={className} aria-hidden />;
+  if (type === "loan") return <Landmark className={className} aria-hidden />;
+  if (type === "real_estate") return <House className={className} aria-hidden />;
+  return <BriefcaseBusiness className={className} aria-hidden />;
 }
 
 function AssetEditor({

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AllocationDeviationPanel } from "@/components/allocation-deviation-panel";
-import { PageHeader, SchemaNotice } from "@/components/chrome";
+import { SchemaNotice } from "@/components/chrome";
 import { OverviewDashboard } from "@/components/overview/overview-dashboard";
 import { OverviewMacroSection } from "@/components/overview/overview-macro-section";
 import { RefreshPricesButton } from "@/components/refresh-prices-button";
@@ -110,11 +110,9 @@ export default async function OverviewPage({
 
   return (
     <div>
-      <PageHeader
-        title="نمای کلی"
-        description="ارزش دفتر از آخرین قیمت ثبت‌شده حساب می‌شود. سود امروز وقتی قیمت دیروز موجود باشد نشان داده می‌شود."
-        action={<RefreshPricesButton returnTo="/" />}
-      />
+      <div className="mb-4 flex justify-start">
+        <RefreshPricesButton returnTo="/" />
+      </div>
       <OverviewDashboard view={view} />
       <div className={view.sample ? "mt-8" : "mt-4"}>
         {view.sample ? (

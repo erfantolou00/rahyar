@@ -20,6 +20,7 @@ export function PricesBrowser({
   return (
     <div>
       <form action="/prices" method="get" className="mb-3 flex flex-wrap items-center gap-2">
+        <input type="hidden" name="history" value="1" />
         <input
           name="q"
           defaultValue={needle}
@@ -31,7 +32,7 @@ export function PricesBrowser({
           جستجو
         </button>
         {needle ? (
-          <Link href="/prices" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+          <Link href="/prices?history=1" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
             پاک کردن
           </Link>
         ) : null}
@@ -55,14 +56,14 @@ export function PricesBrowser({
           {pageCount > 1 ? (
             <nav className="mt-3 flex items-center justify-between gap-2 text-sm" aria-label="صفحه‌های قیمت">
               {page > 1 ? (
-                <Link href={priceListHref(needle, page - 1)} className="rounded-lg border border-line px-3 py-1.5">
+                <Link href={priceListHref(needle, page - 1, true)} className="rounded-lg border border-line px-3 py-1.5">
                   قبلی
                 </Link>
               ) : (
                 <span className="rounded-lg border border-line px-3 py-1.5 text-muted-foreground">قبلی</span>
               )}
               {page < pageCount ? (
-                <Link href={priceListHref(needle, page + 1)} className="rounded-lg border border-line px-3 py-1.5">
+                <Link href={priceListHref(needle, page + 1, true)} className="rounded-lg border border-line px-3 py-1.5">
                   بعدی
                 </Link>
               ) : (

@@ -21,9 +21,9 @@ describe("sample overview", () => {
     const html = renderToStaticMarkup(createElement(OverviewDashboard, { view }));
     expect(html).toContain("ارزش کل سبد");
     expect(html).toContain("ترکیب دارایی");
-    expect(html).toContain("عملکرد سبد");
+    expect(html).toContain("روند ارزش سبد");
     expect(html).toContain("هشدارهای فعال");
-    expect(html).toContain("آخرین معاملات");
+    expect(html).toContain("فعالیت‌های اخیر");
     expect(html).toContain("<svg");
     const weight = view.slices.reduce((sum, slice) => sum + slice.weight, 0);
     expect(weight).toBeCloseTo(100, 5);

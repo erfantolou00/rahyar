@@ -31,8 +31,9 @@ export function priceSearchFilter(needle: string): string | null {
   return parts.join(",");
 }
 
-export function priceListHref(needle: string, page: number): string {
+export function priceListHref(needle: string, page: number, history = false): string {
   const params = new URLSearchParams();
+  if (history) params.set("history", "1");
   if (needle) params.set("q", needle);
   if (page > 1) params.set("page", String(page));
   const query = params.toString();

@@ -6,7 +6,7 @@ import { createFisReport } from "@/app/(dashboard)/reports/actions";
 import { Field, primaryControlClass, quietControlClass } from "@/components/chrome";
 import type { ManualSheet } from "@/lib/finance/fis-manual";
 
-const inputClass = "h-9 w-full rounded-lg border border-input bg-card px-2 text-sm";
+const inputClass = "min-h-11 w-full rounded-lg border border-input bg-card px-3 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 const amountFields = [
   ["sales", "فروش دوره"],
@@ -51,7 +51,7 @@ export function FisManualForm({
   const sourceLabel = source === "rahavard" ? "رهاورد" : "کدال";
 
   return (
-    <form action={createFisReport} className="grid gap-3">
+    <form action={createFisReport} className="grid gap-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Field label="منبع صورت‌ها">
           <select name="source" value={source} onChange={(event) => setSource(event.target.value)} className={inputClass}>
@@ -129,9 +129,9 @@ export function FisManualForm({
       ) : (
         <p className="text-xs leading-5 text-muted-foreground">برای ورود دستی، یک سهم را انتخاب کنید. گزارش همه، صورت‌ها را از {sourceLabel} می‌خواند و عددهای ذخیره‌شده هر سهم را هم به کار می‌برد.</p>
       )}
-      <div className="flex flex-wrap gap-2">
-        <button type="submit" name="scope" value="one" disabled={!symbol} className={primaryControlClass}>گزارش این سهم</button>
-        <button type="submit" name="scope" value="all" className={quietControlClass}>گزارش همه سهم‌ها</button>
+      <div className="grid gap-2 sm:flex sm:flex-wrap">
+        <button type="submit" name="scope" value="one" disabled={!symbol} className={`${primaryControlClass} w-full sm:w-auto`}>گزارش این سهم</button>
+        <button type="submit" name="scope" value="all" className={`${quietControlClass} w-full sm:w-auto`}>گزارش همه سهم‌ها</button>
       </div>
     </form>
   );
@@ -158,7 +158,7 @@ function FieldGrid({
 function Fold({ title, open = false, children }: { title: string; open?: boolean; children: ReactNode }) {
   return (
     <details open={open} className="group rounded-lg border border-border">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
         {title}
         <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
       </summary>

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card } from "@/components/dashboard/card";
 import { formatNumber } from "@/lib/finance/format";
 import { colorVar } from "@/lib/theme";
@@ -46,14 +46,44 @@ export function InteractiveLineChart({
   const first = points[0]?.value ?? 0;
   const last = points[points.length - 1]?.value ?? 0;
   const stroke = last >= first ? colorVar.profit : colorVar.loss;
+  const maxAmount = Math.max(...points.map((point) => Math.abs(point.value)));
+  const divisor = maxAmount >= 1_000_000_000 ? 1_000_000_000 : maxAmount >= 1_000_000 ? 1_000_000 : 1;
+  const axisUnit = divisor === 1_000_000_000 ? "میلیارد ریال" : divisor === 1_000_000 ? "میلیون ریال" : "ریال";
 
   return (
     <div dir="ltr">
-      <div className="h-44 w-full">
+      <div className="mb-1 flex justify-end text-[11px] text-muted-foreground" dir="rtl">
+        مبلغ · {axisUnit}
+      </div>
+      <div className="h-48 w-full sm:h-56">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={points} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-            <XAxis dataKey="label" hide />
-            <YAxis hide domain={["auto", "auto"]} />
+          <AreaChart data={points} margin={{ top: 8, right: 10, left: 2, bottom: 4 }}>
+            <defs>
+              <linearGradient id="portfolio-area" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={stroke} stopOpacity={0.22} />
+                <stop offset="95%" stopColor={stroke} stopOpacity={0.015} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} stroke={colorVar.line} strokeDasharray="3 5" />
+            <XAxis
+              dataKey="label"
+              interval="preserveStartEnd"
+              minTickGap={20}
+              tick={{ fontSize: 10, fill: colorVar.muted }}
+              tickLine={false}
+              axisLine={{ stroke: colorVar.line }}
+              tickMargin={9}
+            />
+            <YAxis
+              domain={["auto", "auto"]}
+              tickCount={5}
+              width={divisor === 1 ? 70 : 48}
+              tickFormatter={(value: number) => formatNumber(value / divisor, divisor === 1 ? 0 : 1)}
+              tick={{ fontSize: 10, fill: colorVar.muted }}
+              tickLine={false}
+              axisLine={false}
+              mirror={false}
+            />
             <Tooltip
               content={(props) => {
                 const raw = props.payload?.[0]?.value;
@@ -70,14 +100,19 @@ export function InteractiveLineChart({
                 );
               }}
             />
-            <Line type="monotone" dataKey="value" stroke={stroke} strokeWidth={2} dot={false} activeDot={{ r: 3 }} />
-          </LineChart>
+            <Area
+              type="monotone"
+              dataKey="value"
+              stroke={stroke}
+              strokeWidth={2.5}
+              fill="url(#portfolio-area)"
+              activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--card)" }}
+              isAnimationActive={false}
+            />
+          </AreaChart>
         </ResponsiveContainer>
       </div>
-      <div className="mt-1 flex justify-between text-[11px] text-muted-foreground">
-        <span>{points[0]?.label}</span>
-        <span>{points[points.length - 1]?.label}</span>
-      </div>
+      <p dir="rtl" className="mt-1 text-center text-[11px] text-muted-foreground">تاریخ</p>
     </div>
   );
 }

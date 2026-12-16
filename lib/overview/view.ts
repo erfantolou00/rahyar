@@ -7,6 +7,7 @@ export type OverviewKpi = {
   id: string;
   label: string;
   value: string;
+  exactValue?: string;
   unit?: string;
   hint: string;
   emphasis?: boolean;
@@ -124,7 +125,7 @@ export function buildOverviewView(source: OverviewSource): OverviewView {
   const total = compactPlain(source.totalValue);
   const holdings =
     source.holdingsCount > 0 ? `${formatNumber(source.holdingsCount, 0)} دارایی` : "بدون دارایی ثبت‌شده";
-  const exactTotal = `${formatNumber(source.totalValue, 0)} ریال`;
+  const exactTotal = formatNumber(source.totalValue, 0);
 
   return {
     sample: source.sample,
@@ -134,8 +135,9 @@ export function buildOverviewView(source: OverviewSource): OverviewView {
         id: "total",
         label: "ارزش کل سبد",
         value: total.value,
+        exactValue: exactTotal,
         unit: total.unit,
-        hint: source.sample ? `عدد نمونه · ${exactTotal}` : `${holdings} · ${exactTotal}`,
+        hint: source.sample ? "عدد نمونه" : holdings,
         emphasis: true,
         valueTone: "neutral",
       },
