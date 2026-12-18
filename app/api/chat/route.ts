@@ -5,6 +5,7 @@ import type { ChatMessage } from "@/lib/ai/messages";
 import { replyUsesKnownNumbers } from "@/lib/ai/numbers";
 import type { ReplyWarning } from "@/lib/ai/reply-warnings";
 import { chatSystemPrompt } from "@/lib/ai/prompt";
+import { CHAT_GUARDS_ENABLED } from "@/lib/ai/chat-guards";
 import { CHAT_POLICY, takeRateSlot } from "@/lib/ai/rate-limit";
 import { readRows } from "@/lib/finance/queries";
 import type { Json } from "@/lib/finance/types";
@@ -90,7 +91,7 @@ export async function POST(request: Request) {
   if (last?.role === "user" && last.message === message) prior.pop();
 
   const messages: ChatMessage[] = [
-    { role: "system", content: chatSystemPrompt(seen) },
+    { role: "system", content: chatSystemPrompt(seen, CHAT_GUARDS_ENABLED) },
     ...prior.slice(-6).map((row) => ({
       role: row.role as "user" | "assistant",
       content: row.message.slice(0, 500),
@@ -119,7 +120,7 @@ export async function POST(request: Request) {
   } else {
     model = completion.model;
     assistant = completion.text;
-    if (!replyUsesKnownNumbers(completion.text, [seen, message])) warnings.push("numbers");
+    if (CHAT_GUARDS_ENABLED && !replyUsesKnownNumbers(completion.text, [seen, message])) warnings.push("numbers");
     accepted = warnings.length === 0;
   }
 

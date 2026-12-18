@@ -1,11 +1,14 @@
 import { normalizeNumericInput } from "@/lib/finance/parse";
 
-const TOKEN = /[0-9۰-۹٠-٩]+(?:[.,٫][0-9۰-۹٠-٩]+)?/g;
+const DIGITS = "0-9۰-۹٠-٩";
+// Keep Persian/Arabic thousands separators inside the token; otherwise ۲۰٬۹۲۵
+// was incorrectly checked as two unrelated numbers (۲۰ and ۹۲۵).
+const TOKEN = new RegExp(`(?:[${DIGITS}]{1,3}(?:[٬,][${DIGITS}]{3})+|[${DIGITS}]+)(?:[.٫][${DIGITS}]+)?`, "g");
 
 const SKIPPED_KEYS = new Set(["from", "to"]);
 
 function canonicalNumber(raw: string): string | null {
-  const normalized = normalizeNumericInput(raw.replaceAll("\u066B", "."));
+  const normalized = normalizeNumericInput(raw.replace(/[٬,]/g, "").replaceAll("\u066B", "."));
   if (!/^\d+(\.\d+)?$/.test(normalized)) return null;
   const [intPart, fraction = ""] = normalized.split(".");
   const integer = Number(intPart);

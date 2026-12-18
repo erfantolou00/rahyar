@@ -104,7 +104,7 @@ export function BasketBoard({
                 placeholder="جست‌وجوی دارایی"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                className="field-input pr-11 text-right placeholder:text-right"
+                className="field-input placeholder:pr-8 text-right placeholder:text-right"
               />
             </div>
             <Dialog>

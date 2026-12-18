@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EmptyState, Field, Notice, PageHeader, Panel, SchemaNotice, SubmitButton, errorMessage } from "@/components/chrome";
+import { EmptyState, Field, Notice, PageHeader, SchemaNotice, SubmitButton, errorMessage } from "@/components/chrome";
 import { createTransaction } from "@/app/(dashboard)/transactions/actions";
 import { LedgerPanel } from "@/components/transactions/ledger-panel";
 import { TransactionsTable } from "@/components/transactions-table";
@@ -35,7 +35,7 @@ export default async function TransactionsPage({
 
   return (
     <div className="grid gap-5">
-      <PageHeader title="دفتر تراکنش‌ها" description="ثبت و مرور خرید، فروش و جریان‌های نقدی دارایی‌ها." />
+      <PageHeader title="دفتر تراکنش‌ها" />
       <Notice message={errorMessage(params.error)} />
 
       <section aria-label="خلاصهٔ دفتر" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -50,12 +50,11 @@ export default async function TransactionsPage({
         />
       </section>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(18rem,.78fr)_minmax(0,1.55fr)]">
-        <section className="surface-card grid gap-4">
+      <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(18rem,.78fr)_minmax(0,1.55fr)]">
+        <section className="surface-card grid content-start gap-4">
           <header>
             <p className="section-kicker">ثبت در دفتر</p>
             <h2 className="mt-1 text-lg font-bold">تراکنش جدید</h2>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">اطلاعات معامله را وارد کن تا موجودی از مسیر دفتر به‌روزرسانی شود.</p>
           </header>
           {assets.data.length === 0 ? (
             <EmptyState>اول یک دارایی ثبت کنید.</EmptyState>
@@ -94,7 +93,8 @@ export default async function TransactionsPage({
           )}
         </section>
 
-        <Panel title="فعالیت‌های دفتر">
+        <section className="surface-card relative min-h-0 overflow-hidden" aria-label="فعالیت‌های دفتر">
+          <h2 className="mb-4 text-base font-semibold leading-6">فعالیت‌های دفتر</h2>
           <p className="mb-4 text-xs text-muted-foreground">جدیدترین تراکنش‌ها در ابتدا نمایش داده می‌شوند.</p>
           {transactions.data.length === 0 ? (
             <EmptyState>تراکنشی ثبت نشده است.</EmptyState>
@@ -115,7 +115,7 @@ export default async function TransactionsPage({
               }))}
             />
           )}
-        </Panel>
+        </section>
       </div>
 
       <section aria-label="حساب‌ها و انتقال بین حساب‌ها">

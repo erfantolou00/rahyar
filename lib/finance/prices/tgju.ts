@@ -1,7 +1,9 @@
+import { MarketShapeError, parseMarketJson } from "@/lib/finance/prices/shape-error";
+
 export function parseMarketNumber(raw: string): number {
   const parsed = Number(raw.replace(/[,،\s]/g, ""));
   if (!Number.isFinite(parsed) || parsed <= 0) {
-    throw new Error(`invalid market number: ${raw}`);
+    throw new MarketShapeError(`invalid market number: ${raw}`);
   }
   return parsed;
 }
@@ -44,9 +46,12 @@ async function readTgjuBoard(): Promise<Record<string, TgjuRow>> {
   for (const url of hosts) {
     try {
       const text = await fetchText(url);
-      const body = JSON.parse(text) as { current?: Record<string, TgjuRow> };
-      if (!body.current) throw new Error("tgju board has no current prices");
-      return body.current;
+      const body = parseMarketJson(text, "tgju board");
+      const current = body.current;
+      if (!current || typeof current !== "object" || Array.isArray(current)) {
+        throw new MarketShapeError("tgju board has no current prices");
+      }
+      return current as Record<string, TgjuRow>;
     } catch (error) {
       lastError = error;
     }
@@ -57,7 +62,7 @@ async function readTgjuBoard(): Promise<Record<string, TgjuRow>> {
 export async function tgjuPrice(key: string): Promise<number> {
   const board = await loadTgjuBoard();
   const row = board[key];
-  if (!row?.p) throw new Error(`tgju missing ${key}`);
+  if (!row?.p || typeof row.p !== "string") throw new MarketShapeError(`tgju missing ${key}`);
   return parseMarketNumber(row.p);
 }
 
@@ -66,6 +71,6 @@ const profilePrice = /data-col="info\.last_trade\.PDrCotVal"[^>]*>([0-9][0-9,]*)
 export async function scrapeTgjuProfile(url: string): Promise<number> {
   const html = await fetchText(url, 12_000);
   const match = html.match(profilePrice);
-  if (!match?.[1]) throw new Error(`price markup missing at ${url}`);
+  if (!match?.[1]) throw new MarketShapeError(`price markup missing at ${url}`);
   return parseMarketNumber(match[1]);
 }

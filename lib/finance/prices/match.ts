@@ -1,31 +1,38 @@
 import { normalizeNumericInput } from "@/lib/finance/parse";
 import type { AssetType } from "@/lib/finance/types";
 
-export const liveSymbols = ["USD", "GOLD18", "EMAMI", "BAHAR", "NIM", "ROB", "BTC"] as const;
+export const liveSymbols = ["USD", "USDT", "GOLD18", "EMAMI", "BAHAR", "NIM", "ROB", "BTC", "TEDPIX", "XAUUSD"] as const;
 export type LiveSymbol = (typeof liveSymbols)[number];
 
 export const liveSymbolLabels: Record<LiveSymbol, string> = {
   USD: "دلار",
+  USDT: "تتر",
   GOLD18: "طلای ۱۸ عیار",
   EMAMI: "سکه امامی",
   BAHAR: "سکه بهار آزادی",
   NIM: "نیم سکه",
   ROB: "ربع سکه",
   BTC: "بیت‌کوین",
+  TEDPIX: "شاخص کل بورس",
+  XAUUSD: "انس طلا",
 };
 
 export const liveAssetTypes: Record<LiveSymbol, AssetType> = {
   USD: "usd",
+  USDT: "usd",
   GOLD18: "gold",
   EMAMI: "coin",
   BAHAR: "coin",
   NIM: "coin",
   ROB: "coin",
   BTC: "crypto",
+  TEDPIX: "stock",
+  XAUUSD: "gold",
 };
 
 const aliases: Record<LiveSymbol, string[]> = {
   USD: ["usd", "dollar", "دلار"],
+  USDT: ["usdt", "tether", "تتر"],
   GOLD18: ["gold18", "geram18", "xau18", "طلا", "طلا18", "طلای18", "طلای18عیار", "طلا18عیار"],
   EMAMI: [
     "emami",
@@ -53,6 +60,8 @@ const aliases: Record<LiveSymbol, string[]> = {
   NIM: ["nim", "نیم سکه", "نیمسکه", "سکه نیم", "نیم سکه بهار آزادی", "نیم سکه امامی"],
   ROB: ["rob", "ربع سکه", "ربعسکه", "سکه ربع", "ربع سکه بهار آزادی", "ربع سکه امامی"],
   BTC: ["btc", "bitcoin", "بیتکوین", "بیت‌کوین"],
+  TEDPIX: ["tedpix", "tse-index", "bourse", "شاخص کل", "شاخص کل بورس"],
+  XAUUSD: ["xauusd", "xau", "gold spot", "انس طلا", "انس جهانی"],
 };
 
 export function normalizeSymbol(value: string): string {
@@ -78,8 +87,10 @@ export function instrumentForSymbol(symbol: string): LiveSymbol | null {
 }
 
 export function instrumentForAsset(type: string, symbol: string): LiveSymbol | null {
+  const bySymbol = instrumentForSymbol(symbol);
+  if (bySymbol) return bySymbol;
   if (type === "usd") return "USD";
-  return instrumentForSymbol(symbol);
+  return null;
 }
 
 export function canonicalFeed(type: AssetType, symbol: string): { assetType: AssetType; symbol: string } | null {

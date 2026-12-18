@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { priceAge } from "@/lib/finance/prices/age";
 import { fetchWithFallback } from "@/lib/finance/prices/fetch-with-fallback";
+import { parseMarketJson } from "@/lib/finance/prices/shape-error";
 import { instrumentForAsset, instrumentForSymbol } from "@/lib/finance/prices/match";
 import { describeSource } from "@/lib/finance/prices/source-label";
 import {
@@ -31,6 +32,13 @@ describe("fetchWithFallback", () => {
     expect(result).toBeNull();
     expect(error).toHaveBeenCalled();
     error.mockRestore();
+  });
+});
+
+describe("market API payloads", () => {
+  it("uses a typed error for malformed provider JSON", () => {
+    expect(() => parseMarketJson("<html>maintenance</html>", "provider")).toThrow(MarketShapeError);
+    expect(parseMarketJson('{"price":10}', "provider")).toEqual({ price: 10 });
   });
 });
 
@@ -73,6 +81,7 @@ describe("describeSource", () => {
     expect(describeSource("nobitex:usdt-rls").short).toBe("نوبیتکس");
     expect(describeSource("nobitex:btc-usdt").full).toContain("بیت‌کوین");
     expect(describeSource("gold-api:XAU*nobitex:usdt-rls").short).toBe("انس جهانی");
+    expect(describeSource("gold-api:XAU").full).toContain("اونس طلا به دلار");
     expect(describeSource("دستی")).toEqual({
       short: "دستی",
       full: "قیمت واردشده به‌صورت دستی",

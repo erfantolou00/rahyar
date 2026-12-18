@@ -7,6 +7,9 @@ const tgjuTopics: Record<string, string> = {
   rob: "ربع سکه",
   "crypto-bitcoin-irr": "بیت‌کوین",
   "crypto-bitcoin-irr/usd": "بیت‌کوین به دلار، از تقسیم قیمت ریالی TGJU بر نرخ دلار",
+  gc30: "شاخص کل بورس",
+  ons: "انس جهانی طلا",
+  "crypto-tether-toman": "قیمت تتر به تومان",
 };
 
 export type SourceLabel = {
@@ -43,6 +46,7 @@ export function describeSource(source: string): SourceLabel {
   }
 
   if (trimmed.startsWith("gold-api")) {
+    if (trimmed === "gold-api:XAU") return { short: "انس جهانی", full: "قیمت لحظه‌ای اونس طلا به دلار در Gold API" };
     return {
       short: "انس جهانی",
       full: "گرم ۱۸ عیار از انس جهانی ضرب در نرخ تتر نوبیتکس",

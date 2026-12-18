@@ -5,9 +5,9 @@ export type RatePolicy = {
 };
 
 export const CHAT_POLICY: RatePolicy = {
-  limit: 8,
+  limit: 30,
   windowMs: 10 * 60 * 1000,
-  minGapMs: 4_000,
+  minGapMs: 1_000,
 };
 
 export const INTERPRET_POLICY: RatePolicy = {

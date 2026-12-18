@@ -2,6 +2,7 @@ import { btcInUsdt } from "@/lib/finance/prices/btc";
 import { fetchWithFallback } from "@/lib/finance/prices/fetch-with-fallback";
 import { liveSymbols, type LiveSymbol } from "@/lib/finance/prices/match";
 import { fetchText, scrapeTgjuProfile, tgjuPrice } from "@/lib/finance/prices/tgju";
+import { MarketShapeError, parseMarketJson } from "@/lib/finance/prices/shape-error";
 import type { AssetType } from "@/lib/finance/types";
 
 export type MarketQuote = {
@@ -15,6 +16,7 @@ export type MarketQuote = {
 const dollarPage = "https://www.tgju.org/profile/price_dollar_rl";
 const goldPage = "https://www.tgju.org/profile/geram18";
 const bitcoinPage = "https://www.tgju.org/profile/crypto-bitcoin-irr";
+const indexPage = "https://www.tgju.org/profile/gc30";
 const coinFeeds = {
   EMAMI: { key: "sekee", page: "https://www.tgju.org/profile/sekee" },
   BAHAR: { key: "sekeb", page: "https://www.tgju.org/profile/sekeb" },
@@ -71,9 +73,9 @@ async function nobitexUsdtRial(): Promise<number> {
     "https://apiv2.nobitex.ir/market/stats?srcCurrency=usdt&dstCurrency=rls",
     4_000,
   );
-  const body = JSON.parse(text) as { stats?: { "usdt-rls"?: { latest?: string } } };
+  const body = parseMarketJson(text, "nobitex usdt-rls") as { stats?: { "usdt-rls"?: { latest?: string } } };
   const price = Number(body.stats?.["usdt-rls"]?.latest);
-  if (!Number.isFinite(price) || price <= 0) throw new Error("nobitex usdt-rls missing");
+  if (!Number.isFinite(price) || price <= 0) throw new MarketShapeError("nobitex usdt-rls missing");
   return price;
 }
 
@@ -83,11 +85,35 @@ async function gold18RialFromSpot(): Promise<number> {
   return (ounceUsd / TROY_OUNCE_GRAMS) * GOLD_18K_SHARE * rialPerUsdt;
 }
 
+export async function fetchUsdtQuote(): Promise<MarketQuote | null> {
+  const result = await fetchWithFallback([
+    { name: "nobitex:usdt-rls", run: nobitexUsdtRial },
+    { name: "tgju-json:crypto-tether-toman", run: async () => (await tgjuPrice("crypto-tether-toman")) * 10 },
+  ]);
+  return result ? quote("USDT", "usd", result.price, result.source) : null;
+}
+
+export async function fetchXauUsdQuote(): Promise<MarketQuote | null> {
+  const result = await fetchWithFallback([
+    { name: "gold-api:XAU", run: goldApiOunceUsd },
+    { name: "tgju-json:ons", run: () => tgjuPrice("ons") },
+  ]);
+  return result ? quote("XAUUSD", "gold", result.price, result.source) : null;
+}
+
+export async function fetchTedpixQuote(): Promise<MarketQuote | null> {
+  const result = await fetchWithFallback([
+    { name: "tgju-json:gc30", run: () => tgjuPrice("gc30") },
+    { name: "tgju-page:gc30", run: () => scrapeTgjuProfile(indexPage) },
+  ]);
+  return result ? quote("TEDPIX", "stock", result.price, result.source) : null;
+}
+
 async function goldApiOunceUsd(): Promise<number> {
   const text = await fetchText("https://api.gold-api.com/price/XAU", 4_000);
-  const body = JSON.parse(text) as { price?: number };
+  const body = parseMarketJson(text, "gold-api XAU") as { price?: number };
   const price = Number(body.price);
-  if (!Number.isFinite(price) || price <= 0) throw new Error("gold-api ounce missing");
+  if (!Number.isFinite(price) || price <= 0) throw new MarketShapeError("gold-api ounce missing");
   return price;
 }
 
@@ -96,17 +122,17 @@ async function nobitexBtcUsdt(): Promise<number> {
     "https://apiv2.nobitex.ir/market/stats?srcCurrency=btc&dstCurrency=usdt",
     4_000,
   );
-  const body = JSON.parse(text) as { stats?: { "btc-usdt"?: { latest?: string } } };
+  const body = parseMarketJson(text, "nobitex btc-usdt") as { stats?: { "btc-usdt"?: { latest?: string } } };
   const price = Number(body.stats?.["btc-usdt"]?.latest);
-  if (!Number.isFinite(price) || price <= 0) throw new Error("nobitex price missing");
+  if (!Number.isFinite(price) || price <= 0) throw new MarketShapeError("nobitex price missing");
   return price;
 }
 
 async function binanceBtcUsdt(): Promise<number> {
   const tickerText = await fetchText("https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT", 4_000);
-  const ticker = JSON.parse(tickerText) as { price?: string };
+  const ticker = parseMarketJson(tickerText, "binance ticker") as { price?: string };
   const btcUsd = Number(ticker.price);
-  if (!Number.isFinite(btcUsd) || btcUsd <= 0) throw new Error("binance price missing");
+  if (!Number.isFinite(btcUsd) || btcUsd <= 0) throw new MarketShapeError("binance price missing");
   return btcUsd;
 }
 
@@ -115,9 +141,9 @@ async function coingeckoBtcUsd(): Promise<number> {
     "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd",
     4_000,
   );
-  const body = JSON.parse(text) as { bitcoin?: { usd?: number } };
+  const body = parseMarketJson(text, "coingecko bitcoin") as { bitcoin?: { usd?: number } };
   const price = Number(body.bitcoin?.usd);
-  if (!Number.isFinite(price) || price <= 0) throw new Error("coingecko price missing");
+  if (!Number.isFinite(price) || price <= 0) throw new MarketShapeError("coingecko price missing");
   return price;
 }
 
@@ -145,15 +171,25 @@ function requireBtcUsdt(btcRial: number, usdRial: number): number {
 
 const marketFetchers: Record<LiveSymbol, () => Promise<MarketQuote | null>> = {
   USD: fetchUsdQuote,
+  USDT: fetchUsdtQuote,
   GOLD18: fetchGoldQuote,
   EMAMI: () => fetchCoinQuote("EMAMI"),
   BAHAR: () => fetchCoinQuote("BAHAR"),
   NIM: () => fetchCoinQuote("NIM"),
   ROB: () => fetchCoinQuote("ROB"),
   BTC: fetchBtcQuote,
+  TEDPIX: fetchTedpixQuote,
+  XAUUSD: fetchXauUsdQuote,
 };
 
 export async function fetchMarketQuotes(symbols: readonly LiveSymbol[] = liveSymbols): Promise<MarketQuote[]> {
-  const quotes = await Promise.all(symbols.map((symbol) => marketFetchers[symbol]()));
+  const quotes = await Promise.all(symbols.map(async (symbol) => {
+    try {
+      return await marketFetchers[symbol]();
+    } catch (error) {
+      console.error(`[prices] ${symbol} quote failed`, error);
+      return null;
+    }
+  }));
   return quotes.filter((item): item is MarketQuote => item != null);
 }

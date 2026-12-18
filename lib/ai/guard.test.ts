@@ -5,6 +5,7 @@ import { replyUsesKnownNumbers } from "@/lib/ai/numbers";
 import { chatSystemPrompt, type ChatFacts } from "@/lib/ai/prompt";
 import { readReplyWarnings, replyBody } from "@/lib/ai/reply-warnings";
 import { CHAT_POLICY, resetRateLimits, takeRateSlot } from "@/lib/ai/rate-limit";
+import { readChatGuardsEnabled } from "@/lib/ai/chat-guards";
 
 const facts: ChatFacts = {
   portfolio: { totalValue: 8549935810, holdings: [], byType: [] },
@@ -18,6 +19,7 @@ describe("replyUsesKnownNumbers", () => {
   it("allows a number that is already in the facts", () => {
     expect(replyUsesKnownNumbers("ارزش ۱۵۰ است", [{ total: 150 }])).toBe(true);
     expect(replyUsesKnownNumbers("وزن ۱۰٫۶۳ است", [{ weight: 10.634 }])).toBe(true);
+    expect(replyUsesKnownNumbers("ارزش ۲۰٬۹۲۵٬۴۰۷٬۸۹۹ ریال", [{ total: 20925407899 }])).toBe(true);
   });
 
   it("rejects a number the facts do not contain", () => {
@@ -30,7 +32,15 @@ describe("chatSystemPrompt", () => {
   it("puts the calculated facts in the prompt", () => {
     const prompt = chatSystemPrompt(facts);
     expect(prompt).toContain("8549935810");
-    expect(prompt).toContain("عدد نساز");
+    expect(chatSystemPrompt(facts, true)).toContain("عدد نساز");
+  });
+
+  it("leaves chat content and style guards off by default and enables them explicitly", () => {
+    expect(readChatGuardsEnabled(undefined)).toBe(false);
+    expect(readChatGuardsEnabled("false")).toBe(false);
+    expect(readChatGuardsEnabled("true")).toBe(true);
+    expect(chatSystemPrompt(facts)).not.toContain("فقط فارسی جواب بده");
+    expect(chatSystemPrompt(facts, true)).toContain("فقط فارسی جواب بده");
   });
 });
 

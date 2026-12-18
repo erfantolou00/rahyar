@@ -44,7 +44,6 @@ export default async function PricesPage({
     <div>
       <PageHeader
         title="قیمت‌ها"
-        description="هر قیمت متعلق به همین حساب است. آخرین قیمت هر نماد در ارزش دفتر استفاده می‌شود. اگر قیمت‌ها کهنه باشند، بعد از نمایش صفحه در پس‌زمینه تازه می‌شوند."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <PriceFeedsDialog feeds={feeds.feeds} schemaMissing={feeds.missingSchema} />

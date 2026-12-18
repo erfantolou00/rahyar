@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowUp, Sparkles } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { readReplyWarnings, replyBody, type ReplyWarning } from "@/lib/ai/reply-warnings";
 import { ReplyWarnings } from "@/components/reply-warnings";
@@ -31,23 +30,52 @@ function nowStamp(): string {
 }
 
 export function ChatThread({ initial }: { initial: ChatTurn[] }) {
-  const router = useRouter();
   const [turns, setTurns] = useState(initial);
-  const [synced, setSynced] = useState(initial);
+  const [hasOlder, setHasOlder] = useState(initial.length === 100);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [historyError, setHistoryError] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const preserveViewport = useRef<{ height: number; top: number } | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
 
-  if (synced !== initial) {
-    setSynced(initial);
-    setTurns(initial);
-  }
-
   useEffect(() => {
+    if (preserveViewport.current && scroller.current) {
+      const { height, top } = preserveViewport.current;
+      scroller.current.scrollTop = top + scroller.current.scrollHeight - height;
+      preserveViewport.current = null;
+      return;
+    }
     bottom.current?.scrollIntoView({ block: "end" });
   }, [turns, pending]);
+
+  async function loadOlder() {
+    const before = turns[0]?.timestamp;
+    if (!before || loadingOlder || !hasOlder) return;
+    setLoadingOlder(true);
+    setHistoryError(false);
+    try {
+      const response = await fetch(`/api/chat/history?before=${encodeURIComponent(before)}`, { cache: "no-store" });
+      if (!response.ok) throw new Error("history request failed");
+      const page = await response.json() as { items: Array<Omit<ChatTurn, "model"> & { model?: string | null }>; hasMore: boolean };
+      const older = page.items
+        .filter((turn) => turn.role === "user" || turn.role === "assistant")
+        .map((turn) => ({ ...turn, model: turn.model ?? null }));
+      if (scroller.current) preserveViewport.current = { height: scroller.current.scrollHeight, top: scroller.current.scrollTop };
+      setTurns((current) => {
+        const ids = new Set(current.map((turn) => turn.id));
+        return [...older.filter((turn) => !ids.has(turn.id)), ...current];
+      });
+      setHasOlder(page.hasMore);
+    } catch {
+      setHistoryError(true);
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
 
   function resizeField() {
     const element = field.current;
@@ -88,7 +116,6 @@ export function ChatThread({ initial }: { initial: ChatTurn[] }) {
             context: warnings.length > 0 ? { warnings } : null,
           },
         ]);
-        router.refresh();
       } else {
         setTurns((current) => current.filter((turn) => turn.id !== localId));
         setMessage(trimmed);
@@ -123,8 +150,13 @@ export function ChatThread({ initial }: { initial: ChatTurn[] }) {
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
         <div className={`mx-auto flex w-full max-w-3xl flex-col px-4 py-6 ${empty ? "min-h-full" : "gap-5"}`}>
+          {turns.length > 0 && hasOlder ? (
+            <button type="button" onClick={() => void loadOlder()} disabled={loadingOlder} className="mx-auto rounded-full border border-line px-4 py-2 text-xs text-muted-foreground hover:bg-accent-soft disabled:opacity-50">
+              {historyError ? "بارگذاری دوبارهٔ پیام‌های قدیمی‌تر" : loadingOlder ? "در حال بارگذاری…" : "نمایش پیام‌های قدیمی‌تر"}
+            </button>
+          ) : null}
           {empty ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-6 py-10 text-center">
               <AssistantMark large />

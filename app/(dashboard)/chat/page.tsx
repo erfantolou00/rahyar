@@ -17,11 +17,11 @@ function modelName(context: Json | null): string | null {
 export default async function ChatPage() {
   const supabase = await createClient();
   const logs = await readRows<ChatLog>(
-    supabase.from("chat_logs").select("*").order("timestamp", { ascending: true }).limit(100),
+    supabase.from("chat_logs").select("*").order("timestamp", { ascending: false }).limit(100),
   );
 
   const turns: ChatTurn[] = logs.ok
-    ? logs.data
+    ? [...logs.data].reverse()
         .filter((log) => log.role === "user" || log.role === "assistant")
         .map((log) => ({
           id: log.id,
