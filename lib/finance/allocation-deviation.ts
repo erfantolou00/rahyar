@@ -95,6 +95,7 @@ export function deviationMessage(input: {
 export function activeAllocations(allocations: Allocation[], at: Date): Allocation[] {
   const instant = at.getTime();
   const open = allocations.filter((row) => {
+    if (row.asset_type === "loan") return false;
     const from = new Date(row.valid_from).getTime();
     if (Number.isNaN(from) || from > instant) return false;
     if (row.valid_to == null) return true;

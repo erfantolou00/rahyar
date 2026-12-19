@@ -50,7 +50,7 @@ function readAsset(formData: FormData) {
   const chosenClass = readString(formData, "allocation_class");
 
   if (
-    !isAssetType(type) ||
+    !isAssetType(type) || type === "loan" ||
     !isPriceUnit(priceUnit) ||
     !symbol ||
     quantity == null ||
@@ -61,7 +61,7 @@ function readAsset(formData: FormData) {
   }
 
   const allocationClass = manualClass
-    ? isAllocationClass(chosenClass)
+    ? isAllocationClass(chosenClass) && chosenClass !== "loan"
       ? chosenClass
       : null
     : suggestAllocationClass(type, symbol);

@@ -1,5 +1,8 @@
 import { deviationsForSnapshot, syncAllocationDeviationAlerts } from "@/lib/finance/allocation-alerts";
 import { toNumber } from "@/lib/finance/format";
+import { isLedgerAsset } from "@/lib/finance/ledger";
+import { buildPortfolio } from "@/lib/finance/portfolio";
+import { investmentAssets, activeAllocations } from "@/lib/finance/asset-scope";
 import { dayKey } from "@/lib/finance/holding-growth";
 import { ensureLivePrices } from "@/lib/finance/prices/ensure";
 import { latestQuote } from "@/lib/finance/prices/match";
@@ -97,11 +100,12 @@ export async function publishWeeklyReport(
     .lte("date", toDay);
   if (tradeRows.error && !schemaGap(tradeRows.error)) console.error(tradeRows.error);
   const usd = latestQuote(book.data.prices, "USD");
+  const excludedLoanIds = new Set([...book.data.excludedLoanIds, ...book.data.assets.filter((asset) => !isLedgerAsset(asset.type)).map((asset) => asset.id)]);
   const flows = tradeRows.error
     ? []
     : [...weekFlowAmounts(
         (tradeRows.data ?? []).flatMap((row) => {
-          if (!row.settles_cash || !isPriceUnit(row.price_unit) || (row.type !== "buy" && row.type !== "sell")) return [];
+          if (!row.settles_cash || (row.asset_id && excludedLoanIds.has(row.asset_id)) || (row.cash_asset_id && excludedLoanIds.has(row.cash_asset_id)) || !isPriceUnit(row.price_unit) || (row.type !== "buy" && row.type !== "sell")) return [];
           const side: TradeSide = row.type;
           return [{
             assetId: row.asset_id,
@@ -118,9 +122,9 @@ export async function publishWeeklyReport(
 
   const content = buildWeeklyReport({
     now,
-    snapshot,
+    snapshot: buildPortfolio(investmentAssets(book.data.assets), book.data.prices, activeAllocations(book.data.allocations).filter((allocation) => isLedgerAsset(allocation.asset_type))),
     previous: baselineWeekly(reports.data, now),
-    alerts: alerts.data,
+    alerts: alerts.data.filter((alert) => alert.asset_type !== "loan"),
     flows,
   });
 

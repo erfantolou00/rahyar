@@ -21,7 +21,7 @@ export function AssetFields({ values, mode }: { values: AssetFormValues; mode: "
   const [unit, setUnit] = useState<PriceUnit>(values.price_unit === "usd" ? "usd" : "rial");
   const [manualClass, setManualClass] = useState(values.allocation_class_source === "manual");
   const [chosenClass, setChosenClass] = useState(initialClass(values));
-  const typeOptions = assetTypes.map((option) => ({
+  const typeOptions = assetTypes.filter((option) => option !== "loan").map((option) => ({
     value: option,
     label: assetTypeLabels[option],
   }));
@@ -217,7 +217,7 @@ function AllocationClassField({
           onChange={(event) => onChosen(asAssetType(event.target.value))}
           className="h-10 w-full rounded-lg border border-input bg-card px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          {allocationClasses.map((option) => (
+          {allocationClasses.filter((option) => option !== "loan").map((option) => (
             <option key={option} value={option}>
               {assetTypeLabels[option]}
             </option>

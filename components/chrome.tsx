@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { InfoTip } from "@/components/info-tip";
 
 export function PageHeader({
   title,
@@ -13,7 +14,7 @@ export function PageHeader({
     <header className="mb-6 flex flex-col items-start justify-between gap-3 sm:flex-row sm:gap-4">
       <div className="min-w-0 flex-1">
         <h1 className="text-2xl font-bold leading-tight tracking-tight sm:text-3xl">{title}</h1>
-        {description ? <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">{description}</p> : null}
+        {description ? <span className="mt-2 inline-flex items-center"><InfoTip text={description} /></span> : null}
       </div>
       {action}
     </header>

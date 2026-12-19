@@ -9,6 +9,7 @@ import { readRows } from "@/lib/finance/queries";
 import { alertChannels, alertKinds, notifyFrequencies, type Alert, type AlertFrequency, type PushSubscriptionRecord, type UserSettings } from "@/lib/finance/types";
 import { describeAlert } from "@/lib/overview/live";
 import { createClient } from "@/lib/supabase/server";
+import { InfoTip } from "@/components/info-tip";
 
 export const metadata: Metadata = { title: "هشدارها" };
 
@@ -45,18 +46,18 @@ export default async function AlertsPage({
         description="قاعده‌هایی که خودتان می‌نویسید. انحراف تخصیص جداگانه در نمای کلی نشان داده می‌شود و فقط یک جملهٔ پیشنهادی است؛ دکمه‌ای برای خرید یا فروش ندارد."
       />
       <Notice message={errorMessage(params.error)} />
-      {deliveryNote ? <p className="mb-4 text-sm leading-7 text-muted-foreground">{deliveryNote}</p> : null}
+      {deliveryNote ? <div className="mb-4"><InfoTip text={deliveryNote} /></div> : null}
       {!alerts.ok ? (
         <SchemaNotice missing={alerts.missingSchema} />
       ) : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <Panel title="قواعد">
-            {alerts.data.filter((alert) => alert.kind !== "allocation_deviation").length === 0 ? (
+            {alerts.data.filter((alert) => alert.kind !== "allocation_deviation" && alert.asset_type !== "loan").length === 0 ? (
               <EmptyState>هشداری تعریف نشده است.</EmptyState>
             ) : (
               <ul className="grid gap-3">
                 {alerts.data
-                  .filter((alert) => alert.kind !== "allocation_deviation")
+                  .filter((alert) => alert.kind !== "allocation_deviation" && alert.asset_type !== "loan")
                   .map((alert) => {
                     const summary = describeAlert(alert);
                     return (
@@ -106,9 +107,7 @@ export default async function AlertsPage({
                   ))}
                 </select>
               </Field>
-              <p className="text-xs leading-6 text-muted-foreground">
-                این متن فقط روی کارت قاعده دیده می‌شود. زمان اعلان از تناوب نوع هشدار در بخش پایین پیروی می‌کند.
-              </p>
+              <InfoTip text="این متن فقط روی کارت قاعده دیده می‌شود. زمان اعلان از تناوب نوع هشدار در بخش پایین پیروی می‌کند." />
               <SubmitButton>ثبت هشدار</SubmitButton>
             </form>
           </Panel>
@@ -117,19 +116,13 @@ export default async function AlertsPage({
       <div className="mt-4">
         {frequencies.ok && subscriptions.ok && settings.ok ? (
           <Panel title="ارسال هشدار">
-            <p className="mb-4 text-sm leading-7 text-muted-foreground">
-              هشدار تازه به اعلان مرورگر و، اگر شناسه بله ذخیره شده باشد، به بازوی بله می‌رود.
-              قبل از ارسال، تناوب همان نوع هشدار چک می‌شود. اگر یکی از مسیرهای فعال پیام را نپذیرد، هشدار ارسال‌نشده می‌ماند.
-            </p>
+            <div className="mb-4"><InfoTip text="هشدار تازه به اعلان مرورگر و، اگر شناسه بله ذخیره شده باشد، به بازوی بله می‌رود. قبل از ارسال، تناوب همان نوع هشدار چک می‌شود." /></div>
             <EnablePushButton publicKey={vapidPublicKey} registered={subscriptions.data.length} />
             <div className="mt-4 border-t border-line pt-4">
               <h3 className="mb-2 text-sm font-medium">بازو بله</h3>
-              <p className="mb-3 text-sm leading-7 text-muted-foreground">
-                در بله با @botfather بازو بسازید و توکن را در BALE_BOT_TOKEN بگذارید. بعد در همان بازو یک پیام بفرستید و شناسه را بخوانید. عدد ابتدای توکن شناسهٔ گفتگو نیست.
-                {baleChatId ? ` شناسه ذخیره‌شده: ${baleChatId}` : " هنوز شناسه‌ای ذخیره نشده است."}
-              </p>
+              <div className="mb-3"><InfoTip text={`در بله با @botfather بازو بسازید و توکن را در BALE_BOT_TOKEN بگذارید. ${baleChatId ? `شناسه ذخیره‌شده: ${baleChatId}` : "هنوز شناسه‌ای ذخیره نشده است."}`} /></div>
               {baleReady ? null : (
-                <p className="mb-3 text-sm leading-7 text-muted-foreground">توکن بازو هنوز در سرور نیست. بعد از گذاشتن توکن، سرور توسعه را یک‌بار دوباره اجرا کنید.</p>
+                <div className="mb-3"><InfoTip text="توکن بازو هنوز در سرور نیست. بعد از گذاشتن توکن، سرور توسعه را یک‌بار دوباره اجرا کنید." /></div>
               )}
               <form action={linkBaleChat}>
                 <button type="submit" className="rounded-lg border border-line px-3 py-2 text-sm">

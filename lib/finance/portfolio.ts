@@ -11,6 +11,7 @@ import type {
   Price,
   TypeSnapshot,
 } from "@/lib/finance/types";
+import { activeAllocations, activeAssets } from "@/lib/finance/asset-scope";
 
 function priceKey(type: string, symbol: string): string {
   return `${type}:${symbol.trim().toUpperCase()}`;
@@ -66,7 +67,8 @@ export function buildPortfolio(
   allocations: Allocation[],
 ): PortfolioSnapshot {
   const quotes = latestPrices(prices);
-  const holdings: HoldingSnapshot[] = assets.map((asset) => {
+  const scopedAssets = activeAssets(assets);
+  const holdings: HoldingSnapshot[] = scopedAssets.map((asset) => {
     const marketPrice = marketUnitPrice(asset, quotes, prices);
     const unitBasis: PriceUnit = asset.price_unit === "usd" ? "usd" : "rial";
     const cost =
@@ -93,14 +95,14 @@ export function buildPortfolio(
   }
 
   const valueByType = new Map<AssetType, number>();
-  assets.forEach((asset, index) => {
+  scopedAssets.forEach((asset, index) => {
     const holding = holdings[index];
     if (!holding) return;
     const exposure = effectiveAllocationClass(asset);
     valueByType.set(exposure, (valueByType.get(exposure) ?? 0) + holding.value);
   });
 
-  const openAllocations = allocations.filter((row) => row.valid_to == null);
+  const openAllocations = activeAllocations(allocations).filter((row) => row.valid_to == null);
   const bandByType = new Map(openAllocations.map((row) => [row.asset_type, row]));
   const types = new Set<AssetType>([...valueByType.keys(), ...bandByType.keys()]);
 
@@ -238,7 +240,7 @@ export function weightPercent(value: number | null, totalValue: number): number 
 }
 
 export function buildBasket(positions: BasketPosition[]): BasketSummary {
-  const valued = positions.map((position) => {
+  const valued = positions.filter((position) => position.type !== "loan").map((position) => {
     const currentValue = positionValue(position.quantity, position.currentPrice);
     return {
       ...position,

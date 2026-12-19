@@ -95,7 +95,6 @@ export default async function TransactionsPage({
 
         <section className="surface-card relative min-h-0 overflow-hidden" aria-label="فعالیت‌های دفتر">
           <h2 className="mb-4 text-base font-semibold leading-6">فعالیت‌های دفتر</h2>
-          <p className="mb-4 text-xs text-muted-foreground">جدیدترین تراکنش‌ها در ابتدا نمایش داده می‌شوند.</p>
           {transactions.data.length === 0 ? (
             <EmptyState>تراکنشی ثبت نشده است.</EmptyState>
           ) : (

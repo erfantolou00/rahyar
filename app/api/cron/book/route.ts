@@ -36,7 +36,7 @@ async function run(request: Request) {
       failed += 1;
       continue;
     }
-    if (basket.data.rows.length === 0) {
+    if (basket.hasExcludedLoans || basket.data.rows.length === 0) {
       skipped += 1;
       continue;
     }

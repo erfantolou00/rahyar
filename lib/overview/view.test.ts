@@ -19,9 +19,9 @@ describe("sample overview", () => {
     expect(view.series.length).toBe(30);
     expect(view.seriesDelta?.tone).toBe("profit");
     const html = renderToStaticMarkup(createElement(OverviewDashboard, { view }));
-    expect(html).toContain("ارزش کل سبد");
+    expect(html).toContain("ارزش کل دارایی‌های ثبت‌شده");
     expect(html).toContain("ترکیب دارایی");
-    expect(html).toContain("روند ارزش سبد");
+    expect(html).toContain("روند ارزش دارایی‌های ثبت‌شده");
     expect(html).toContain("هشدارهای فعال");
     expect(html).toContain("فعالیت‌های اخیر");
     expect(html).toContain("<svg");

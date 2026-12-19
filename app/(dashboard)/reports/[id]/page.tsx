@@ -12,6 +12,7 @@ import { parseFisContent } from "@/lib/finance/publish-fis";
 import type { Report } from "@/lib/finance/types";
 import { parseWeeklyContent } from "@/lib/finance/weekly";
 import { createClient } from "@/lib/supabase/server";
+import { InfoTip } from "@/components/info-tip";
 
 export const metadata: Metadata = { title: "جزئیات گزارش" };
 
@@ -62,7 +63,7 @@ export default async function ReportDetailPage({
           </Link>
         }
       />
-      {note ? <p className="mb-4 text-sm leading-7 text-muted-foreground">{note}</p> : null}
+      {note ? <div className="mb-4"><InfoTip text={note} /></div> : null}
       {interpretNote ? <p className="mb-4 text-sm leading-7 text-danger">{interpretNote}</p> : null}
       {weekly && !weekly.commentary ? <div className="mb-4"><InterpretReportButton reportId={report.id} /></div> : null}
       {report.type === "weekly" && weekly ? (

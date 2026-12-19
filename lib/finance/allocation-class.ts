@@ -72,7 +72,7 @@ export function effectiveAllocationClass(asset: {
   allocation_class?: string | null;
   allocation_class_source?: string | null;
 }): AssetType {
-  if (asset.allocation_class_source === "manual" && isAssetTypeValue(asset.allocation_class) && asset.allocation_class !== "coin") {
+  if (asset.allocation_class_source === "manual" && isAssetTypeValue(asset.allocation_class) && asset.allocation_class !== "coin" && asset.allocation_class !== "loan") {
     return asset.allocation_class;
   }
   return suggestAllocationClass(asset.type, asset.symbol);

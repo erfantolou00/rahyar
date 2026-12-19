@@ -138,6 +138,14 @@ function quote(overrides: Partial<Price> = {}): Price {
 }
 
 describe("buildPortfolio", () => {
+  it("excludes loans and does not classify another asset as a loan", () => {
+    const active = asset({ allocation_class: "loan", allocation_class_source: "manual" });
+    const loan = asset({ id: "loan", type: "loan", manual_value: 500 });
+    const snapshot = buildPortfolio([active, loan], [quote()], []);
+    expect(snapshot.totalValue).toBe(1_600_000);
+    expect(snapshot.holdings.map((holding) => holding.id)).toEqual(["1"]);
+    expect(snapshot.byType.map((row) => row.type)).toEqual(["usd"]);
+  });
   it("values a dollar holding from the live USD quote", () => {
     const snapshot = buildPortfolio([asset()], [quote()], []);
     expect(snapshot.holdings[0]?.price).toBe(800_000);
@@ -146,6 +154,13 @@ describe("buildPortfolio", () => {
 });
 
 describe("buildBasket", () => {
+  it("excludes loans from totals, profit and weights", () => {
+    const summary = buildBasket([position(), position({ id: "loan", type: "loan", currentPrice: 1000 })]);
+    expect(summary.totalValue).toBe(1500);
+    expect(summary.totalAbsolute).toBe(500);
+    expect(summary.rows).toHaveLength(1);
+    expect(summary.rows[0]?.weight).toBe(100);
+  });
   it("weights marked positions and skips unmarked ones", () => {
     const summary = buildBasket([
       position({ id: "a", currentPrice: 30 }),

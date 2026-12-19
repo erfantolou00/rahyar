@@ -59,7 +59,6 @@ export default async function PricesPage({
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3">
           <div>
             <p className="text-sm font-semibold">آرشیو قیمت‌ها</p>
-            <p className="mt-1 text-xs text-muted-foreground">ثبت‌های قبلی و قیمت‌های دستی فقط در صورت نیاز بارگیری می‌شوند.</p>
           </div>
           <Link href={showHistory ? "/prices" : "/prices?history=1"} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-line px-4 text-sm font-semibold transition hover:bg-muted">
             {showHistory ? "پنهان‌کردن آرشیو" : "نمایش آرشیو قیمت‌ها"}
@@ -95,7 +94,7 @@ export default async function PricesPage({
             <form action={createPrice} className="grid gap-3">
               <Field label="نوع">
                 <select name="asset_type" required className="field-input">
-                  {assetTypes.map((type) => (
+                  {assetTypes.filter((type) => type !== "loan").map((type) => (
                     <option key={type} value={type}>
                       {assetTypeLabels[type]}
                     </option>

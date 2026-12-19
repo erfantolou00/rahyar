@@ -16,7 +16,7 @@ export function InfoTip({ text }: { text: string }) {
     <>
       <button
         type="button"
-        aria-label="نام کامل منبع"
+        aria-label="اطلاعات بیشتر"
         aria-describedby={tip ? id : undefined}
         className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-accent-soft hover:text-foreground"
         onMouseEnter={(event) => show(event.currentTarget)}

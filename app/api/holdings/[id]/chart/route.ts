@@ -28,7 +28,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     console.error(asset.error);
     return NextResponse.json({ error: "unavailable" }, { status: 503 });
   }
-  if (!asset.data || !sameOwner(asset.data.user_id, session.userId)) {
+  if (!asset.data || asset.data.type === "loan" || !sameOwner(asset.data.user_id, session.userId)) {
     return NextResponse.json({ error: "missing" }, { status: 404 });
   }
   const assetRow = asset.data;

@@ -9,6 +9,7 @@ import type { Report } from "@/lib/finance/types";
 import { createClient } from "@/lib/supabase/server";
 import { perfNow, perfSince, perfSpan } from "@/lib/perf/temporary";
 import { SavedReportsList } from "@/components/reports/saved-reports-list";
+import { InfoTip } from "@/components/info-tip";
 
 const REPORT_PAGE_SIZE = 30;
 
@@ -62,7 +63,7 @@ export default async function ReportsPage({
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(19rem,.85fr)]">
           <div className="grid gap-5">
             <Panel title="ساخت گزارش">
-              <p className="mb-4 text-sm leading-7 text-muted-foreground">گزارش دوره‌ای سبد را ذخیره کن یا یک تصویر لحظه‌ای از دفتر بگیر.</p>
+              <div className="mb-4"><InfoTip text="گزارش دوره‌ای سبد را ذخیره کن یا یک تصویر لحظه‌ای از دفتر بگیر." /></div>
               <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                 <form action={createWeeklyReport}>
                   <SubmitButton>ساخت گزارش هفتگی</SubmitButton>
@@ -77,10 +78,11 @@ export default async function ReportsPage({
                 </form>
               </div>
             </Panel>
-            <Panel title="تحلیل بنیادی">
-              <p className="mb-4 text-sm leading-7 text-muted-foreground">یک نماد را انتخاب کن و داده‌های بنیادی و فرم دستی را بررسی کن.</p>
+            <details className="surface-card p-4 sm:p-5">
+              <summary className="cursor-pointer font-semibold">تحلیل بنیادی و داده‌های دستی پیشرفته</summary>
+              <div className="mb-4 mt-3"><InfoTip text="یک نماد را انتخاب کن و داده‌های بنیادی و فرم دستی را بررسی کن." /></div>
               <FisManualForm stocks={stocks} sheets={sheets} />
-            </Panel>
+            </details>
           </div>
           <Panel title="گزارش‌های ذخیره‌شده">
             {reports.data.length === 0 ? (

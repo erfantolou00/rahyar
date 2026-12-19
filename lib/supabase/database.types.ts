@@ -37,6 +37,12 @@ import type {
 export type Database = {
   public: {
     Tables: {
+      personal_wealth_items: {
+        Row: { id: string; user_id: string; kind: "asset" | "receivable" | "liability"; name: string; amount: Numeric; created_at: string };
+        Insert: { id?: string; user_id?: string; kind: "asset" | "receivable" | "liability"; name: string; amount: Numeric; created_at?: string };
+        Update: { kind?: "asset" | "receivable" | "liability"; name?: string; amount?: Numeric };
+        Relationships: [];
+      };
       assets: {
         Row: Asset;
         Insert: {

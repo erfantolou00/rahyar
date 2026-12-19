@@ -154,6 +154,17 @@ describe("buildWeeklyReport", () => {
 });
 
 describe("weekly baseline and commentary", () => {
+  it("does not compare against a previous report containing loans", () => {
+    const previous = buildWeeklyReport({ now: new Date("2026-09-24T16:30:00.000Z"), snapshot: snapshot(100, 100), previous: null, alerts: [] });
+    previous.assets[0].type = "loan";
+    expect(baselineWeekly([{ created_at: "2026-09-24T16:30:00.000Z", content: previous }], now)).toBeNull();
+  });
+
+  it("does not compare investment performance with a prior report containing property", () => {
+    const previous = buildWeeklyReport({ now: new Date("2026-09-24T16:30:00.000Z"), snapshot: snapshot(100, 100), previous: null, alerts: [] });
+    previous.assets[0].type = "real_estate";
+    expect(baselineWeekly([{ created_at: "2026-09-24T16:30:00.000Z", content: previous }], now)).toBeNull();
+  });
   it("skips a fresh report and uses the one from the prior week", () => {
     const older = buildWeeklyReport({
       now: new Date("2026-09-24T16:30:00.000Z"),

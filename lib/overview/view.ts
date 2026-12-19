@@ -143,7 +143,7 @@ export function buildOverviewView(source: OverviewSource): OverviewView {
       },
       moneyKpi({
         id: "today",
-        label: "سود و زیان امروز",
+        label: "تغییر ارزش دارایی‌ها از دیشب",
         absolute: source.todayAbsolute,
         percent: source.todayPercent,
         hint: source.sample
@@ -154,7 +154,7 @@ export function buildOverviewView(source: OverviewSource): OverviewView {
       }),
       moneyKpi({
         id: "total-return",
-        label: "سود و زیان کل",
+        label: "سود و زیان تحقق‌نیافتهٔ سرمایه‌گذاری",
         absolute: source.totalAbsolute,
         percent: source.totalPercent,
         hint: source.sample

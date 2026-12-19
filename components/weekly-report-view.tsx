@@ -8,6 +8,7 @@ import {
   formatWeightBand,
   type WeeklyReportContent,
 } from "@/lib/finance/weekly";
+import { InfoTip } from "@/components/info-tip";
 
 function tone(value: number | null): string {
   if (value == null || value === 0) return "";
@@ -17,11 +18,7 @@ function tone(value: number | null): string {
 export function WeeklyReportView({ content }: { content: WeeklyReportContent }) {
   return (
     <div className="grid gap-4">
-      <p className="text-sm text-muted-foreground">
-        از <span className="numeric">{formatTimestamp(content.period.from)}</span>
-        {" تا "}
-        <span className="numeric">{formatTimestamp(content.period.to)}</span>
-      </p>
+      <InfoTip text={`بازه گزارش: ${formatTimestamp(content.period.from)} تا ${formatTimestamp(content.period.to)}`} />
       <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-2xl border border-line bg-card p-4 shadow-sm">
           <h2 className="text-sm text-muted-foreground">ارزش سبد</h2>
@@ -35,8 +32,8 @@ export function WeeklyReportView({ content }: { content: WeeklyReportContent }) 
         </section>
       </div>
 
-      <section className="overflow-hidden rounded-2xl border border-line bg-card p-4 shadow-sm">
-        <h2 className="mb-4 text-base font-semibold">سود و زیان هر دارایی</h2>
+      <details className="overflow-hidden rounded-2xl border border-line bg-card p-4 shadow-sm">
+        <summary className="cursor-pointer font-semibold">جزئیات دارایی‌ها</summary>
         {content.assets.length === 0 ? (
           <EmptyState>دارایی‌ای در این گزارش نیست.</EmptyState>
         ) : (
@@ -67,7 +64,7 @@ export function WeeklyReportView({ content }: { content: WeeklyReportContent }) 
             </table>
           </div>
         )}
-      </section>
+      </details>
 
       <section className="rounded-2xl border border-line bg-card p-4 shadow-sm">
         <h2 className="mb-4 text-base font-semibold">هشدارهای این هفته</h2>
@@ -96,8 +93,8 @@ export function WeeklyReportView({ content }: { content: WeeklyReportContent }) 
         )}
       </section>
 
-      <section className="rounded-2xl border border-line bg-card p-4 shadow-sm">
-        <h2 className="mb-4 text-base font-semibold">وزن نسبت به بازه مجاز</h2>
+      <details className="rounded-2xl border border-line bg-card p-4 shadow-sm">
+        <summary className="cursor-pointer font-semibold">جزئیات تخصیص</summary>
         {content.weights.length === 0 ? (
           <EmptyState>طبقه‌ای برای مقایسه نیست.</EmptyState>
         ) : (
@@ -110,7 +107,7 @@ export function WeeklyReportView({ content }: { content: WeeklyReportContent }) 
             ))}
           </ul>
         )}
-      </section>
+      </details>
 
       {content.commentary ? (
         <section className="rounded-2xl border border-line bg-card p-4 shadow-sm">

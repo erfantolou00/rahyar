@@ -17,7 +17,7 @@ export async function replaceAllocation(formData: FormData) {
   const formulaVersion = readString(formData, "formula_version");
 
   if (
-    !isAssetType(assetType) ||
+    !isAssetType(assetType) || assetType === "loan" ||
     minPercent == null ||
     maxPercent == null ||
     minPercent > maxPercent ||

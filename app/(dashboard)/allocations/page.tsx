@@ -24,8 +24,8 @@ export default async function AllocationsPage({
 
   if (!rows.ok) return <SchemaNotice missing={rows.missingSchema} />;
 
-  const openRows = rows.data.filter((row) => row.valid_to == null);
-  const history = rows.data.filter((row) => row.valid_to != null);
+  const openRows = rows.data.filter((row) => row.valid_to == null && row.asset_type !== "loan");
+  const history = rows.data.filter((row) => row.valid_to != null && row.asset_type !== "loan");
 
   return (
     <div>
@@ -55,7 +55,7 @@ export default async function AllocationsPage({
           <form action={replaceAllocation} className="grid gap-3">
             <Field label="طبقه تخصیص">
               <select name="asset_type" required className="field-input">
-                {allocationClasses.map((type) => (
+                {allocationClasses.filter((type) => type !== "loan").map((type) => (
                   <option key={type} value={type}>
                     {assetTypeLabels[type]}
                   </option>

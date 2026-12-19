@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BellRing, ChevronLeft, LogOut, ShieldCheck } from "lucide-react";
+import { Activity, BellRing, ChevronLeft, LogOut, MessageCircle, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/chrome";
 import { signOut } from "@/app/login/actions";
 
@@ -19,12 +19,24 @@ const accountLinks = [
     description: "مدیریت هشدارهای دارایی و روش‌های دریافت اعلان",
     icon: BellRing,
   },
+  {
+    href: "/prices",
+    title: "قیمت‌ها و منابع داده",
+    description: "تاریخچه، ثبت دستی و تنظیم خوراک قیمت",
+    icon: Activity,
+  },
+  {
+    href: "/chat",
+    title: "دستیار رهیار",
+    description: "دسترسی به گفتگوی موجود و سابقهٔ آن",
+    icon: MessageCircle,
+  },
 ];
 
 export default function AccountPage() {
   return (
     <div>
-      <PageHeader title="حساب کاربری" description="تنظیمات امنیت و هشدارهای حساب را از اینجا مدیریت کن." />
+      <PageHeader title="تنظیمات" description="امنیت، اعلان‌ها و منابع داده را از اینجا مدیریت کن." />
       <nav aria-label="تنظیمات حساب کاربری" className="grid max-w-3xl gap-3">
         {accountLinks.map(({ href, title, description, icon: Icon }) => (
           <Link

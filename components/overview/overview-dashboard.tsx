@@ -40,7 +40,7 @@ export function OverviewDashboard({ view }: { view: OverviewView }) {
             <article className="portfolio-hero relative overflow-hidden rounded-[1.4rem] p-4 sm:p-5 lg:p-6">
               <div className="relative z-10 flex min-h-32 flex-col justify-between gap-4 sm:min-h-36 sm:flex-row sm:items-end">
                 <div className="min-w-0">
-                  <p className="portfolio-hero-muted text-sm font-medium">ارزش کل سبد</p>
+                  <p className="portfolio-hero-muted text-sm font-medium">ارزش کل دارایی‌های ثبت‌شده</p>
                   <p className="numeric mt-2 whitespace-nowrap text-2xl font-bold tracking-tight sm:text-3xl lg:text-[2rem]">
                     {total.exactValue ?? total.value}
                   </p>
@@ -63,7 +63,8 @@ export function OverviewDashboard({ view }: { view: OverviewView }) {
           ) : null}
 
           <Card
-            title="روند ارزش سبد"
+            title="روند ارزش دارایی‌های ثبت‌شده"
+            description={view.seriesCaption}
             action={
               view.seriesDelta ? (
                 <span className={`numeric rounded-full bg-muted px-3 py-1.5 text-sm font-semibold ${toneClassName[view.seriesDelta.tone]}`}>

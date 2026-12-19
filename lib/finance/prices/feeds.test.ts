@@ -12,7 +12,7 @@ describe("resolvePriceFeeds", () => {
       [],
     );
     const symbols = feeds.map((feed) => feed.symbol);
-    expect(symbols).toEqual(["USD", "GOLD18", "EMAMI", "BAHAR", "NIM", "ROB", "BTC", "عیار", "فولاد"]);
+    expect(symbols).toEqual(["USD", "USDT", "GOLD18", "EMAMI", "BAHAR", "NIM", "ROB", "BTC", "TEDPIX", "XAUUSD", "عیار", "فولاد"]);
     expect(feeds.find((feed) => feed.symbol === "EMAMI")).toMatchObject({
       label: "سکه امامی",
       priceEnabled: true,

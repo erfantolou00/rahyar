@@ -66,7 +66,7 @@ export async function loadPricePage(
 ): Promise<PriceListResult> {
   const filter = priceSearchFilter(input.needle);
   const filtered = () => {
-    const query = supabase.from("prices").select("*", { count: "exact" }).order("timestamp", { ascending: false });
+    const query = supabase.from("prices").select("*", { count: "exact" }).neq("asset_type", "loan").order("timestamp", { ascending: false });
     return filter ? query.or(filter) : query;
   };
 
