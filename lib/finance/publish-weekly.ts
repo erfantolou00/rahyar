@@ -2,7 +2,7 @@ import { deviationsForSnapshot, syncAllocationDeviationAlerts } from "@/lib/fina
 import { toNumber } from "@/lib/finance/format";
 import { isLedgerAsset } from "@/lib/finance/ledger";
 import { buildPortfolio } from "@/lib/finance/portfolio";
-import { investmentAssets, activeAllocations } from "@/lib/finance/asset-scope";
+import { activeAssets, activeAllocations } from "@/lib/finance/asset-scope";
 import { dayKey } from "@/lib/finance/holding-growth";
 import { ensureLivePrices } from "@/lib/finance/prices/ensure";
 import { latestQuote } from "@/lib/finance/prices/match";
@@ -122,7 +122,7 @@ export async function publishWeeklyReport(
 
   const content = buildWeeklyReport({
     now,
-    snapshot: buildPortfolio(investmentAssets(book.data.assets), book.data.prices, activeAllocations(book.data.allocations).filter((allocation) => isLedgerAsset(allocation.asset_type))),
+    snapshot: buildPortfolio(activeAssets(book.data.assets), book.data.prices, activeAllocations(book.data.allocations)),
     previous: baselineWeekly(reports.data, now),
     alerts: alerts.data.filter((alert) => alert.asset_type !== "loan"),
     flows,

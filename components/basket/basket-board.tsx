@@ -60,36 +60,36 @@ export function BasketBoard({
   const [detail, setDetail] = useState<PresentedRow | null>(null);
   const [tab, setTab] = useState<"holdings" | "fundamentals">("holdings");
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<"all" | "investment" | "personal">("all");
+  const [category, setCategory] = useState<"all" | "market" | "property">("all");
   const categoryRows = rows.filter((row) => {
-    if (category === "investment") return row.values.type !== "real_estate";
-    if (category === "personal") return row.values.type === "real_estate";
+    if (category === "market") return row.values.type !== "real_estate";
+    if (category === "property") return row.values.type === "real_estate";
     return true;
   });
   const filteredRows = categoryRows.filter((row) => row.cells.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
 
   return (
     <div className="grid gap-4">
-      <section aria-label="ارزش و بازده سبد" className="surface-card grid gap-4 p-4 sm:grid-cols-[minmax(0,1.3fr)_minmax(16rem,.7fr)] sm:items-center sm:px-5">
+      <section aria-label="ارزش و بازده سبد" className="portfolio-hero grid gap-5 overflow-hidden rounded-[1.5rem] p-5 sm:grid-cols-[minmax(0,1.2fr)_minmax(18rem,.8fr)] sm:items-center sm:p-7">
         <div className="min-w-0">
             <p className="text-xs font-medium text-muted-foreground">ارزش فعلی دارایی‌ها</p>
-          <p className="numeric mt-1 break-words text-2xl font-bold tracking-tight sm:text-3xl">{totalValue}</p>
+          <p className="numeric mt-2 break-words text-3xl font-bold tracking-tight text-white sm:text-4xl">{totalValue}</p>
         </div>
         <div className="grid grid-cols-[minmax(0,7fr)_minmax(0,3fr)] gap-2">
-          <div className="min-w-0 rounded-xl bg-muted/60 px-3 py-2.5">
-            <p className="text-[11px] text-muted-foreground">سود و زیان سرمایه‌گذاری</p>
-            <p className={`numeric mt-1 break-words text-sm font-bold ${toneClass[totalTone]}`}>{totalAbsolute}</p>
+          <div className="min-w-0 rounded-2xl border border-white/10 bg-white/10 px-3 py-3">
+            <p className="text-[11px] text-muted-foreground">سود و زیان سبد</p>
+            <p className={`numeric mt-1 break-words text-sm font-bold text-white ${toneClass[totalTone]}`}>{totalAbsolute}</p>
           </div>
-          <div className="min-w-0 rounded-xl bg-muted/60 px-3 py-2.5">
+          <div className="min-w-0 rounded-2xl border border-white/10 bg-white/10 px-3 py-3">
             <p className="text-[11px] text-muted-foreground">تغییر نسبت به بهای خرید</p>
-            <p className={`numeric mt-1 text-sm font-bold ${toneClass[totalTone]}`}>{totalPercent}</p>
+            <p className={`numeric mt-1 text-sm font-bold text-white ${toneClass[totalTone]}`}>{totalPercent}</p>
           </div>
         </div>
       </section>
 
-      <section aria-label="قیمت‌های بازار" className="grid grid-cols-2 gap-2">
+      <section aria-label="قیمت‌های بازار" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {marks.filter((mark) => mark.title !== "بیت‌کوین").map((mark) => (
-          <article key={mark.title} className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2 sm:px-4">
+          <article key={mark.title} className="flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3 shadow-[0_8px_24px_-24px_rgb(23_37_31_/_45%)]">
             <p className="truncate text-xs font-medium text-muted-foreground sm:text-sm">{mark.title}</p>
             <div className="min-w-0 text-left">
               <p className="numeric truncate text-sm font-semibold">{mark.price}</p>
@@ -99,7 +99,7 @@ export function BasketBoard({
         ))}
       </section>
 
-      <section aria-label="فهرست دارایی‌ها" className="grid gap-3">
+      <section aria-label="فهرست دارایی‌ها" className="grid gap-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative min-w-0 sm:w-64">
@@ -128,7 +128,7 @@ export function BasketBoard({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card p-2.5">
+        <div className="surface-card flex flex-wrap items-center justify-between gap-3 p-2.5">
           <div className="flex gap-1" role="tablist" aria-label="نمای سبد">
           <button
             type="button"
@@ -136,7 +136,7 @@ export function BasketBoard({
             aria-selected={tab === "holdings"}
             aria-controls="holdings-panel"
             onClick={() => setTab("holdings")}
-            className={tab === "holdings" ? "min-h-10 rounded-xl bg-secondary px-4 text-sm font-semibold text-secondary-foreground" : "min-h-10 rounded-xl px-4 text-sm text-muted-foreground hover:bg-muted"}
+            className={tab === "holdings" ? "nav-item-active min-h-10 rounded-xl px-4 text-sm font-semibold" : "min-h-10 rounded-xl px-4 text-sm text-muted-foreground hover:bg-muted"}
           >
             همهٔ دارایی‌ها
           </button>
@@ -146,7 +146,7 @@ export function BasketBoard({
             aria-selected={tab === "fundamentals"}
             aria-controls="fundamentals-panel"
             onClick={() => setTab("fundamentals")}
-            className={tab === "fundamentals" ? "min-h-10 rounded-xl bg-secondary px-4 text-sm font-semibold text-secondary-foreground" : "min-h-10 rounded-xl px-4 text-sm text-muted-foreground hover:bg-muted"}
+            className={tab === "fundamentals" ? "nav-item-active min-h-10 rounded-xl px-4 text-sm font-semibold" : "min-h-10 rounded-xl px-4 text-sm text-muted-foreground hover:bg-muted"}
           >
             تحلیل بنیادی
           </button>
@@ -158,11 +158,11 @@ export function BasketBoard({
         <div aria-label="دستهٔ دارایی" className="flex flex-wrap gap-2">
           {([
             ["all", "همهٔ دارایی‌ها"],
-            ["investment", "سرمایه‌گذاری"],
-            ["personal", "دارایی شخصی"],
+            ["market", "دارایی‌های بازار"],
+            ["property", "ملک"],
           ] as const).map(([value, label]) => (
             <button key={value} type="button" aria-pressed={category === value} onClick={() => setCategory(value)}
-              className={category === value ? "min-h-10 rounded-xl bg-secondary px-4 text-sm font-semibold text-secondary-foreground" : "min-h-10 rounded-xl px-4 text-sm text-muted-foreground hover:bg-muted"}>
+              className={category === value ? "nav-item-active min-h-10 rounded-xl px-4 text-sm font-semibold" : "min-h-10 rounded-xl px-4 text-sm text-muted-foreground hover:bg-muted"}>
               {label}
             </button>
           ))}
@@ -181,7 +181,7 @@ export function BasketBoard({
         ) : (
           <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
             {filteredRows.map((row) => (
-              <li key={row.id} className={`surface-card group min-w-0 p-3 transition hover:border-primary/25 sm:p-4 ${holdingSurface(row)}`}>
+              <li key={row.id} className={`surface-card group min-w-0 rounded-2xl p-4 transition hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-lg sm:p-5 ${holdingSurface(row)}`}>
                 <div className="flex min-w-0 items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex min-w-0 items-center gap-2">
@@ -360,3 +360,4 @@ function SaveButton({ children }: { children: React.ReactNode }) {
     </Button>
   );
 }
+

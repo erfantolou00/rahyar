@@ -28,11 +28,13 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil(self.clients.openWindow(url));
 });
 
-const CACHE = "rahyar-shell-v1";
+const CACHE = "rahyar-shell-v2";
 const SHELL = [
   "/offline.html",
   "/fonts/vazirmatn.woff2",
   "/fonts/inter.woff2",
+  "/logo.png",
+  "/favicon.png",
   "/icon-192.png",
   "/icon-512.png",
 ];

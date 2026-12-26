@@ -153,16 +153,18 @@ describe("service worker", () => {
 
     worker.setFailIcon(true);
     await worker.dispatch("install", worker.event());
-    const shell = worker.buckets.get("rahyar-shell-v1");
+    const shell = worker.buckets.get("rahyar-shell-v2");
     expect(shell?.has("/offline.html")).toBe(true);
     expect(shell?.has("/fonts/vazirmatn.woff2")).toBe(true);
     expect(shell?.has("/fonts/inter.woff2")).toBe(true);
+    expect(shell?.has("/logo.png")).toBe(true);
+    expect(shell?.has("/favicon.png")).toBe(true);
     expect(shell?.has("/icon-192.png")).toBe(true);
     expect(shell?.has("/icon-512.png")).toBe(false);
 
     await worker.caches.open("rahyar-shell-old");
     await worker.dispatch("activate", worker.event());
-    expect(await worker.caches.keys()).toEqual(["rahyar-shell-v1"]);
+    expect(await worker.caches.keys()).toEqual(["rahyar-shell-v2"]);
     expect(worker.claimed()).toBe(true);
 
     const push = worker.event();

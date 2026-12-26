@@ -32,6 +32,12 @@ export const colorVar = {
   accent: "var(--primary)",
 } as const;
 
+export const brand = {
+  primary: "#0A8754",
+  deep: "#075E3D",
+  soft: "#E7F4ED",
+} as const;
+
 export const chartPalette = [
   "var(--chart-1)",
   "var(--chart-2)",

@@ -154,7 +154,7 @@ export function buildOverviewView(source: OverviewSource): OverviewView {
       }),
       moneyKpi({
         id: "total-return",
-        label: "سود و زیان تحقق‌نیافتهٔ سرمایه‌گذاری",
+        label: "سود و زیان تحقق‌نیافتهٔ سبد",
         absolute: source.totalAbsolute,
         percent: source.totalPercent,
         hint: source.sample

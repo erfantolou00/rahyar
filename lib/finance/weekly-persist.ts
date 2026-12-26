@@ -21,7 +21,7 @@ export function baselineWeekly(
     const at = Date.parse(row.created_at);
     if (Number.isNaN(at) || at > cutoff) continue;
     const parsed = parseWeeklyContent(row.content);
-    if (parsed) return parsed.assets.some((asset) => asset.type === "loan" || asset.type === "real_estate") || parsed.weights.some((weight) => weight.type === "loan" || weight.type === "real_estate") ? null : parsed;
+    if (parsed) return parsed.assets.some((asset) => asset.type === "loan") || parsed.weights.some((weight) => weight.type === "loan") ? null : parsed;
   }
   return null;
 }

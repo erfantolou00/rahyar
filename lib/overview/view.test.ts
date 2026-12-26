@@ -21,7 +21,7 @@ describe("sample overview", () => {
     const html = renderToStaticMarkup(createElement(OverviewDashboard, { view }));
     expect(html).toContain("ارزش کل دارایی‌های ثبت‌شده");
     expect(html).toContain("ترکیب دارایی");
-    expect(html).toContain("روند ارزش دارایی‌های ثبت‌شده");
+    expect(html).toContain("روند ارزش دارایی‌ها");
     expect(html).toContain("هشدارهای فعال");
     expect(html).toContain("فعالیت‌های اخیر");
     expect(html).toContain("<svg");

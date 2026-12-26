@@ -18,7 +18,6 @@ import type {
 } from "@/lib/finance/types";
 import type { Database } from "@/lib/supabase/database.types";
 import { perfSpan } from "@/lib/perf/temporary";
-import type { PersonalWealthItem } from "@/lib/finance/wealth";
 import { activeAllocations, activeAssets } from "@/lib/finance/asset-scope";
 
 export type FinanceClient = SupabaseClient<Database>;
@@ -54,13 +53,6 @@ export async function readRows<T>(
 export const readActiveAlerts = cache(async function readActiveAlerts(supabase: FinanceClient) {
   const result = await readRows<Alert>(supabase.from("alerts").select("*").eq("is_active", true), "db.alerts.active");
   return result.ok ? { ok: true as const, data: result.data.filter((alert) => alert.asset_type !== "loan") } : result;
-});
-
-export const loadPersonalWealth = cache(async function loadPersonalWealth(supabase: FinanceClient): Promise<LoadResult<PersonalWealthItem[]>> {
-  return readRows<PersonalWealthItem>(
-    supabase.from("personal_wealth_items").select("*").order("created_at", { ascending: false }),
-    "db.personal_wealth_items",
-  );
 });
 
 export type Book = {

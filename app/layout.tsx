@@ -17,13 +17,6 @@ export const metadata: Metadata = {
     title: "رهیار",
     statusBarStyle: "black-translucent",
   },
-  icons: {
-    icon: [
-      { url: "/logo.png", sizes: "192x192", type: "image/png" },
-      { url: "/logo.png", sizes: "512x512", type: "image/png" },
-    ],
-    apple: "/logo.png",
-  },
 };
 
 export const viewport: Viewport = {

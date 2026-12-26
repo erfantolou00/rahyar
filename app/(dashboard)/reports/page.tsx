@@ -60,11 +60,12 @@ export default async function ReportsPage({
       {!reports.ok ? (
         <SchemaNotice missing={reports.missingSchema} />
       ) : (
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(19rem,.85fr)]">
-          <div className="grid gap-5">
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(19rem,.85fr)]">
+          <div className="grid gap-6">
             <Panel title="ساخت گزارش">
               <div className="mb-4"><InfoTip text="گزارش دوره‌ای سبد را ذخیره کن یا یک تصویر لحظه‌ای از دفتر بگیر." /></div>
-              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <div className="rounded-xl border border-primary/15 bg-secondary/60 p-3 text-sm leading-6 text-secondary-foreground">گزارش‌ها برای مرور تصمیم‌ها ذخیره می‌شوند؛ هیچ پیشنهادی به‌صورت خودکار وارد دفتر نمی‌شود.</div>
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                 <form action={createWeeklyReport}>
                   <SubmitButton>ساخت گزارش هفتگی</SubmitButton>
                 </form>

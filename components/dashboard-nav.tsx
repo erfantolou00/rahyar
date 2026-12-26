@@ -61,7 +61,7 @@ export function DashboardFrame({ email, children }: { email: string; children: R
   const chat = pathname === "/chat";
 
   return (
-    <div className="flex h-dvh min-h-0 flex-col bg-background">
+    <div className="app-shell flex h-dvh min-h-0 flex-col">
       <DashboardTopbar email={email} />
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <DesktopSidebar pathname={pathname} />
@@ -72,7 +72,7 @@ export function DashboardFrame({ email, children }: { email: string; children: R
               : "min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-5 sm:px-7 sm:py-7 xl:px-10 xl:py-9"
           }
         >
-          {chat ? children : <div className="mx-auto w-full max-w-[1440px]"><SectionNavigation pathname={pathname} />{children}</div>}
+          {chat ? children : <div className="page-frame"><SectionNavigation pathname={pathname} />{children}</div>}
         </main>
       </div>
       <MobileNavigation pathname={pathname} />
@@ -82,7 +82,7 @@ export function DashboardFrame({ email, children }: { email: string; children: R
 
 function DashboardTopbar({ email }: { email: string }) {
   return (
-    <header className="relative z-20 flex min-h-[4.5rem] shrink-0 items-center justify-between border-b border-line bg-card px-4 sm:px-7 xl:px-9">
+    <header className="app-topbar relative z-20 flex min-h-[4.5rem] shrink-0 items-center justify-between px-4 sm:px-7 xl:px-9">
       <Link href="/" aria-label="رهیار، خانه" className="flex items-center gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:gap-3">
         <Image src="/logo.png" alt="" width={42} height={42} priority className="size-9 rounded-xl object-cover sm:size-10" />
         <span className="font-sans text-lg font-black tracking-tight text-foreground sm:text-xl">رهیار</span>
@@ -112,7 +112,7 @@ function DashboardTopbar({ email }: { email: string }) {
 
 function DesktopSidebar({ pathname }: { pathname: string }) {
   return (
-    <aside className="hidden w-[264px] shrink-0 border-l border-line bg-card xl:flex xl:flex-col">
+    <aside className="app-sidebar hidden w-[280px] shrink-0 xl:flex xl:flex-col">
       <nav aria-label="ناوبری اصلی" className="flex-1 overflow-y-auto px-4 py-6">
             <ul className="grid gap-1">
               {primaryLinks.map(({ href, label, icon: Icon }) => {
@@ -125,7 +125,7 @@ function DesktopSidebar({ pathname }: { pathname: string }) {
                       aria-current={active ? "page" : undefined}
                       className={`group flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                         active
-                          ? "bg-secondary text-secondary-foreground"
+                          ? "nav-item-active"
                           : "text-muted-foreground hover:bg-muted hover:text-foreground"
                       }`}
                     >
@@ -137,7 +137,7 @@ function DesktopSidebar({ pathname }: { pathname: string }) {
               })}
             </ul>
       </nav>
-      <div className="m-4 rounded-2xl bg-muted/75 p-4">
+      <div className="app-sidebar-badge m-4 rounded-2xl p-4">
         <p className="text-sm font-semibold">رهیار، کنار سرمایه‌ات</p>
       </div>
     </aside>
@@ -148,7 +148,7 @@ function MobileNavigation({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="ناوبری اصلی"
-      className="relative z-30 shrink-0 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md xl:hidden"
+      className="app-mobile-nav relative z-30 shrink-0 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-md xl:hidden"
     >
       <div className="grid min-h-16 grid-cols-5">
         {primaryLinks.map(({ href, label, icon: Icon }) => {
